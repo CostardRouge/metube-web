@@ -49,3 +49,13 @@ test("a drawn cover is the same for the same id, and differs from another's", ()
   assert.notEqual(coverSvg("abcdefgh12345678"), coverSvg("abcdefgh12345679"));
   assert.match(coverSvg("x"), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 320 180"/);
 });
+
+test("the video in its corner opens again from its picture, and from the floating window", async () => {
+  const player = await readFile(join(root, "public", "player.js"), "utf8");
+  const css = await readFile(join(root, "public", "app.css"), "utf8");
+  // The wiring only: a browser is what proves the gesture (docs/memory/testing.md).
+  assert.match(player, /class: "reopen", href: `\/watch\/\$\{item\.id\}`, "data-link": true/);
+  assert.match(css, /\.docked \.reopen \{ position: absolute; inset: 0; display: block; \}/);
+  // Safari on an iPhone only sends the second.
+  for (const event of ["leavepictureinpicture", "webkitpresentationmodechanged"]) assert.ok(player.includes(`addEventListener("${event}"`), event);
+});

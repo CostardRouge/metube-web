@@ -16,7 +16,8 @@ in alphabetical order.
   their own list, and each person has their own.
 - A video goes on while you browse: back in the library, it moves to a corner of
   the page (a bar at the bottom on a phone), with pause, repeat and close. Its
-  title takes you back to it without a cut.
+  picture or its title takes you back to it without a cut, and so does "back to
+  tab" in the browser's picture in picture window.
 - It opens without a network: the library as it was last read, with its pictures,
   says it is offline and catches up by itself. Videos still need the connection;
   one that is cut offers to go on from where it stopped.
