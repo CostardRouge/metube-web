@@ -22,8 +22,9 @@ The screenshots show the demo library: made-up titles and channels, drawn covers
   what is downloading (progress, speed and time left, live), then one row per channel. Lists for
   each channel, for what was never started, and a search by title or channel.
 - **The player** resumes where the video stopped, on whichever device it is opened. Subtitles when
-  MeTube has them, speed, picture in picture, full screen, AirPlay where the browser offers it, and
-  the system's media keys.
+  MeTube has them, speed, repeat, picture in picture, full screen, AirPlay where the browser
+  offers it, and the system's media keys. Links to the original page and to the channel.
+- **Favourites**, per person, with their own row and list.
 - **At the end of a video**: keep it, watch it again, delete it from MeTube, or play the next one.
   *Keep* has the focus, so Enter never deletes by accident.
 - **Add** a video or a playlist by pasting its link. `/?add=<link>` opens the same sheet, for a
@@ -60,6 +61,8 @@ METUBE_URL=http://localhost:8081 npm start
 | `J` `L` | Back or forward 10 seconds |
 | `0`–`9` | Jump to a tenth of the video |
 | `F` `M` `C` `P` | Full screen, mute, subtitles, picture in picture |
+| `R` | Repeat |
+| `H` | Add to or remove from favourites |
 | `<` `>` | Slower or faster |
 | `N` | Next video |
 | `Esc` | Back to the library |
@@ -76,10 +79,10 @@ wrong. `.env.dist` has them all.
 | `METUBE_PUBLIC_URL` | none | MeTube's own page, for the menu's *Open MeTube* |
 | `METUBE_USERNAME`, `METUBE_PASSWORD` | none | Basic auth, when MeTube asks for it |
 | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | none | A Cloudflare Access service token, when MeTube is reached through Access |
-| `DATA_DIR` | `data` (`/data` in the image) | Where positions and channel names are kept |
+| `DATA_DIR` | `data` (`/data` in the image) | Where positions, favourites and channel names are kept |
 | `SUBTITLE_LANGS` | `fr,en` | Subtitle languages looked for beside a video, as yt-dlp names them |
 | `CHANNEL_LOOKUP` | `on` | `off` stops asking YouTube for channel names |
-| `PROFILE_HEADERS` | none | Headers naming the signed-in person, so each has their own positions |
+| `PROFILE_HEADERS` | none | Headers naming the signed-in person, so each has their own positions and favourites |
 | `PORT` | `4320` | |
 | `HOST` | `127.0.0.1`, and `0.0.0.0` in the image | The address listened on: this machine only, unless it runs as the image behind a gate |
 

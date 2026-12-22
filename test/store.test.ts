@@ -6,10 +6,11 @@ import { test } from "node:test";
 import { openStore, parseData } from "../src/store.ts";
 
 test("reads whatever the file holds without throwing", () => {
-  assert.deepEqual(parseData("not json"), { version: 1, progress: {}, channels: {} });
-  assert.deepEqual(parseData("[1]"), { version: 1, progress: {}, channels: {} });
-  const data = parseData(JSON.stringify({ progress: { me: { k: { position: 4, duration: -1, watched: "yes" }, bad: 3 } }, channels: { a: "A", b: 2 } }));
+  assert.deepEqual(parseData("not json"), { version: 1, progress: {}, favourites: {}, channels: {}, channelUrls: {} });
+  assert.deepEqual(parseData("[1]"), { version: 1, progress: {}, favourites: {}, channels: {}, channelUrls: {} });
+  const data = parseData(JSON.stringify({ progress: { me: { k: { position: 4, duration: -1, watched: "yes" }, bad: 3 } }, favourites: { me: { k: 7, bad: "yes" }, you: 3 }, channels: { a: "A", b: 2 } }));
   assert.deepEqual(data.progress.me, { k: { position: 4, duration: 0, lastPlayed: 0, watched: false } });
+  assert.deepEqual(data.favourites, { me: { k: 7 } });
   assert.deepEqual(data.channels, { a: "A" });
 });
 
@@ -20,16 +21,22 @@ test("keeps positions per person and channel names across a restart", async () =
     const store = await openStore(file);
     store.setProgress("a@example.org", "k1", { position: 12, duration: 100, lastPlayed: 5, watched: false });
     store.setProgress("b@example.org", "k1", { position: 80, duration: 100, lastPlayed: 6, watched: false });
+    store.setFavourite("a@example.org", "k1", 7);
+    store.setFavourite("a@example.org", "k2", 8);
+    store.setFavourite("a@example.org", "k2", null);
     store.setChannels({ abc: "Channel" });
     await store.flush();
     const again = await openStore(file);
     assert.equal(again.progressOf("a@example.org").k1?.position, 12);
     assert.equal(again.progressOf("b@example.org").k1?.position, 80);
     assert.deepEqual(again.progressOf("nobody"), {});
+    assert.deepEqual(again.favouritesOf("a@example.org"), { k1: 7 });
+    assert.deepEqual(again.favouritesOf("b@example.org"), {});
     assert.deepEqual(again.channels(), { abc: "Channel" });
     again.forget("k1");
     await again.flush();
     assert.equal(JSON.parse(await readFile(file, "utf8")).progress["a@example.org"].k1, undefined);
+    assert.deepEqual(again.favouritesOf("a@example.org"), {});
   } finally {
     await rm(dir, { recursive: true });
   }

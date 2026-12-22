@@ -39,6 +39,7 @@ export const api = {
   watch: async (id) => (await call(`/api/watch/${id}`)).data,
   progress: (id, body) => call(`/api/progress/${id}`, { method: "POST", body }),
   watched: (id, watched) => call(`/api/watched/${id}`, { method: "POST", body: { watched } }),
+  favourite: (id, favourite) => call(`/api/favourite/${id}`, { method: "POST", body: { favourite } }),
   remove: async (id) => (await call(`/api/delete/${id}`, { method: "POST", body: {} })).data,
   add: (url, audio) => call("/api/add", { method: "POST", body: { url, audio } }),
   prefs: (body) => call("/api/prefs", { method: "POST", body }),

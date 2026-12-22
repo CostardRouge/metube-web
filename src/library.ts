@@ -12,6 +12,8 @@ export type Item = {
   id: string;
   title: string;
   channel: string;
+  /** The channel's page on YouTube, when YouTube gave it. */
+  channelUrl: string | null;
   state: State;
   audio: boolean;
   percent: number | null;
@@ -27,6 +29,7 @@ export type Item = {
   host: string | null;
   thumb: { small: string; large: string; fallback: string };
   progress: Progress | null;
+  favourite: boolean;
 };
 
 export type Channel = { name: string; ids: string[]; latest: number };
@@ -34,6 +37,7 @@ export type Channel = { name: string; ids: string[]; latest: number };
 export type Library = {
   items: Item[];
   resume: string[];
+  favourites: string[];
   active: string[];
   unwatched: string[];
   channels: Channel[];
@@ -63,7 +67,7 @@ export const youtubeThumbs: Thumbs = (d) => {
   return id ? { small: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, large: `https://i.ytimg.com/vi/${id}/maxresdefault.jpg` } : null;
 };
 
-export function buildLibrary(downloads: Download[], progress: Record<string, Progress>, names: Record<string, string>, thumbs: Thumbs = youtubeThumbs): Library {
+export function buildLibrary(downloads: Download[], progress: Record<string, Progress>, names: Record<string, string>, thumbs: Thumbs = youtubeThumbs, { favourites = {}, channelUrls = {} }: { favourites?: Record<string, number>; channelUrls?: Record<string, string> } = {}): Library {
   const keyed = downloads.map((d) => ({ d, id: idOf(d.key), p: progress[d.key] ?? null }));
   const items: Item[] = keyed.map(({ d, id, p }) => {
     const cover = `/thumb/${id}.svg`;
@@ -72,6 +76,7 @@ export function buildLibrary(downloads: Download[], progress: Record<string, Pro
       id,
       title: d.title,
       channel: channelOf(d, names),
+      channelUrl: channelUrls[videoId(d) ?? ""] || null,
       state: d.state,
       audio: isAudio(d),
       percent: d.percent,
@@ -86,6 +91,7 @@ export function buildLibrary(downloads: Download[], progress: Record<string, Pro
       host: hostOf(d.key),
       thumb: { small: t?.small ?? cover, large: t?.large ?? cover, fallback: cover },
       progress: d.state === "done" ? p : null,
+      favourite: d.state === "done" && Object.hasOwn(favourites, d.key),
     };
   });
 
@@ -93,6 +99,8 @@ export function buildLibrary(downloads: Download[], progress: Record<string, Pro
   const newest = (a: { d: Download }, b: { d: Download }) => b.d.added - a.d.added;
   // Started and not finished, last played first.
   const resume = done.filter(({ p }) => resumable(p)).sort((a, b) => (b.p?.lastPlayed ?? 0) - (a.p?.lastPlayed ?? 0));
+  // The favourites, last chosen first.
+  const liked = done.filter(({ d }) => Object.hasOwn(favourites, d.key)).sort((a, b) => (favourites[b.d.key] ?? 0) - (favourites[a.d.key] ?? 0));
   // Never started, newest first.
   const unwatched = done.filter(({ p }) => !started(p)).sort(newest);
   // Downloading or waiting, oldest first, like MeTube's queue.
@@ -115,7 +123,7 @@ export function buildLibrary(downloads: Download[], progress: Record<string, Pro
   // What the page opens on: the video left unfinished last, else the newest never started, else the newest.
   const spotlight = resume[0]?.id ?? unwatched[0]?.id ?? [...done].sort(newest)[0]?.id ?? null;
 
-  return { items, resume: resume.map((e) => e.id), active: active.map((e) => e.id), unwatched: unwatched.map((e) => e.id), channels, spotlight };
+  return { items, resume: resume.map((e) => e.id), favourites: liked.map((e) => e.id), active: active.map((e) => e.id), unwatched: unwatched.map((e) => e.id), channels, spotlight };
 }
 
 /** What plays after `id`: the rest of its channel, newest first, then what was never started elsewhere. */

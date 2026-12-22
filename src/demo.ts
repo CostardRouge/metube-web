@@ -72,6 +72,8 @@ export type Demo = {
   fetch: FetchLike;
   /** Channel names by video ID, as YouTube's oEmbed would have given them. */
   channels: Record<string, string>;
+  /** Their pages, on a host that is nobody's. */
+  channelUrls: Record<string, string>;
   /** A few positions, by MeTube key, so the library opens with something to resume and something watched. */
   progress: Record<string, Progress>;
 };
@@ -183,5 +185,7 @@ export function createDemo(options: { clip?: string; now?: () => number } = {}):
     [at("pasdecote02")]: { position: 0, duration: 30, lastPlayed: born - 90 * 3_600_000, watched: true },
   };
 
-  return { fetch: fetchImpl, progress, channels: Object.fromEntries(LIBRARY.filter((e) => e.channel).map((e) => [e.id, e.channel]).concat([["cartes00004", "Cartes & Territoires"]])) };
+  const channels: Record<string, string> = Object.fromEntries(LIBRARY.filter((e) => e.channel).map((e) => [e.id, e.channel]).concat([["cartes00004", "Cartes & Territoires"]]));
+  const channelUrls = Object.fromEntries(Object.entries(channels).map(([id, name]) => [id, `https://example.org/channels/${encodeURIComponent(name)}`]));
+  return { fetch: fetchImpl, progress, channels, channelUrls };
 }

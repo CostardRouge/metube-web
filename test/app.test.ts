@@ -91,6 +91,21 @@ test("remembers a position per person, and shelves the video to resume", async (
   assert.ok((await library({ "X-Forwarded-Email": "a@example.org" })).unwatched.includes(id));
 });
 
+test("keeps favourites per person, the last chosen first", async () => {
+  const mine = { "X-Forwarded-Email": "fan@example.org" };
+  const [first, second] = [await titled("La rue"), await titled("Peut-on")];
+  assert.equal((await post(`/api/favourite/${first}`, { favourite: true }, { ...own(), ...mine })).status, 204);
+  clock += 1000;
+  await post(`/api/favourite/${second}`, { favourite: true }, { ...own(), ...mine });
+  const lib = await library(mine);
+  assert.deepEqual(lib.favourites, [second, first]);
+  assert.equal(lib.items.find((i) => i.id === first)?.favourite, true);
+  assert.deepEqual((await library()).favourites, [], "someone else's");
+  await post(`/api/favourite/${second}`, { favourite: false }, { ...own(), ...mine });
+  assert.deepEqual((await library(mine)).favourites, [first]);
+  assert.equal((await post("/api/favourite/unknown000", { favourite: true })).status, 404);
+});
+
 test("refuses a change that does not come from its own page", async () => {
   const id = await titled("Peut-on");
   assert.equal((await post(`/api/progress/${id}`, { position: 1, duration: 30 }, { Origin: "https://evil.example", "Content-Type": "application/json" })).status, 403);

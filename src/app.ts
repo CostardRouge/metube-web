@@ -180,7 +180,7 @@ export async function createApp(deps: Deps): Promise<(req: IncomingMessage, res:
     send(res, 200, a.body, headers);
   };
 
-  const libraryFor = (req: IncomingMessage) => buildLibrary(cache.downloads, store.progressOf(profileOf(req)), store.channels(), thumbs);
+  const libraryFor = (req: IncomingMessage) => buildLibrary(cache.downloads, store.progressOf(profileOf(req)), store.channels(), thumbs, { favourites: store.favouritesOf(profileOf(req)), channelUrls: store.channelUrls() });
 
   // ---- the files, piped from MeTube with their ranges
 
@@ -303,6 +303,14 @@ export async function createApp(deps: Deps): Promise<(req: IncomingMessage, res:
       const profile = profileOf(req);
       const previous = store.progressOf(profile)[d.key];
       store.setProgress(profile, d.key, { position: 0, duration: previous?.duration ?? 0, lastPlayed: now(), watched: body.watched === true });
+      return send(res, 204, null);
+    }
+
+    m = method === "POST" ? match(`/api/favourite/${ID}`) : null;
+    if (m) {
+      const body = await readBody(req);
+      const d = await found(m[1] as string, ["done"]);
+      store.setFavourite(profileOf(req), d.key, body.favourite === true ? now() : null);
       return send(res, 204, null);
     }
 
