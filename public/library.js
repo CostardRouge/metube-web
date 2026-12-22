@@ -98,6 +98,7 @@ function card(item, actions, lead) {
 // A card is built again only when its video changed: the library is read every
 // two seconds during a download, and a picture set again would blink.
 let cards = new Map();
+let wasAway = false;
 function cardOf(item, actions, lead, used) {
   const key = `${item.id}:${lead}`;
   const says = standing(item, { resume: lead });
@@ -156,14 +157,18 @@ const forWall = (a, b) => rank(a) - rank(b) || (rank(a) === 0 ? (b.progress?.las
 
 /** The page under the bar: what is left to watch first, what was watched below, in blue. */
 export function renderMain(main, state, actions) {
-  const { library, filter, query } = state;
+  const { library, filter, query, away } = state;
   const byId = new Map(library.items.map((i) => [i.id, i]));
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const nodes = [];
   const used = new Map();
   const wall = (items, attrs, lead = false) => h("div", { class: "wall", ...attrs }, items.map((item, n) => cardOf(item, actions, lead && n === 0, used)));
 
-  if (!library.metube.ok) nodes.push(h("p", { class: "notice", role: "alert" }, icon("alert"), h("span", {}, t("staleNotice", problem(library.metube)))));
+  // Back online: the pictures that could not be read are asked again.
+  if (wasAway && !away) cards = new Map();
+  wasAway = away !== null;
+  if (away) nodes.push(h("p", { class: "notice calm", role: "status" }, icon("offline"), h("span", {}, t("offlineNotice", ago(away) || t("justNow")))));
+  else if (!library.metube.ok) nodes.push(h("p", { class: "notice", role: "alert" }, icon("alert"), h("span", {}, t("staleNotice", problem(library.metube)))));
 
   if (library.items.length === 0) {
     nodes.push(h("div", { class: "blank" }, h("h1", {}, t("emptyTitle")), h("p", {}, t("emptyBody")), h("button", { class: "btn primary big", type: "button", onclick: () => actions.add() }, icon("plus"), t("addVideo"))));

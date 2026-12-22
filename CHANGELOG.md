@@ -17,6 +17,11 @@ in alphabetical order.
 - A video goes on while you browse: back in the library, it moves to a corner of
   the page (a bar at the bottom on a phone), with pause, repeat and close. Its
   title takes you back to it without a cut.
+- It opens without a network: the library as it was last read, with its pictures,
+  says it is offline and catches up by itself. Videos still need the connection;
+  one that is cut offers to go on from where it stopped.
+- "Install the app" in the ⋯ menu, where the browser allows it, and how to do it
+  on an iPhone.
 - A red arrow after a video's title opens the original page, on YouTube or
   wherever it comes from. The channel's name, now under the title, opens the
   channel on YouTube.
@@ -38,6 +43,8 @@ in alphabetical order.
 
 ### Fixed
 
+- The app's icon on an iPhone's home screen, which a sign-in gate used to hide.
+  Remove the old one and add the page again to get it.
 - Installing the page on a phone's or a computer's home screen works behind a
   sign-in gate such as Cloudflare Access: the browser now sends its session
   when it reads the app's name and icons.

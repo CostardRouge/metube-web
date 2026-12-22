@@ -12,11 +12,11 @@ import type { ReadableStream } from "node:stream/web";
 import type { ChannelLookup } from "./channels.ts";
 import type { Config } from "./config.ts";
 import { type Download, filePath, subtitlePath, videoId } from "./history.ts";
-import { parseTheme, shell } from "./html.ts";
-import { LANGS, pickLang } from "./i18n.ts";
+import { parseTheme, type Shell, shell } from "./html.ts";
+import { LANGS, type Lang, pickLang } from "./i18n.ts";
 import { buildLibrary, idOf, nextProgress, type Thumbs, upNext, youtubeThumbs } from "./library.ts";
 import { type ErrorKind, type MeTube, MeTubeError } from "./metube.ts";
-import { acceptableMediaUrl, COMMON_HEADERS, cookie, sameOriginRequest } from "./security.ts";
+import { acceptableMediaUrl, COMMON_HEADERS, cookie, sameOriginRequest, WORKER_CSP } from "./security.ts";
 import type { Store } from "./store.ts";
 import { coverSvg } from "./thumb.ts";
 
@@ -180,6 +180,36 @@ export async function createApp(deps: Deps): Promise<(req: IncomingMessage, res:
     send(res, 200, a.body, headers);
   };
 
+  const pageFor = (lang: Lang, theme: Shell["theme"]): string =>
+    shell({
+      lang,
+      theme,
+      version: deps.version,
+      codename: deps.codename,
+      demo: config.demo,
+      metubeUrl: config.metubePublicUrl,
+      asset: (file) => `/assets/${file}`,
+      inline: (file) => {
+        const a = assets.get(file) as Asset;
+        return `data:${a.type};base64,${a.body.toString("base64")}`;
+      },
+    });
+
+  /** The worker that answers offline, told which files make the page. A new version of any of them makes it a new worker. */
+  const worker = async (req: IncomingMessage, res: ServerResponse) => {
+    if (config.dev) assets = await loadAssets(deps.publicDir);
+    const files = [...assets.keys()].filter((path) => /\.(js|css|woff2)$/.test(path) && path !== "sw.js").sort();
+    const hash = createHash("sha256");
+    for (const file of files) hash.update(`${file} ${assets.get(file)?.etag}\n`);
+    for (const lang of LANGS) hash.update(pageFor(lang, "system"));
+    const self = { version: hash.digest("base64url").slice(0, 16), files: ["/", "/manifest.webmanifest", ...files.map((file) => `/assets/${file}`)] };
+    const body = `self.SHELL = ${JSON.stringify(self)};\n${assets.get("sw.js")?.body.toString("utf8")}`;
+    const etag = `"${createHash("sha256").update(body).digest("base64url").slice(0, 20)}"`;
+    const headers = { "Content-Type": TYPES[".js"] as string, ETag: etag, "Cache-Control": "no-cache", "Content-Security-Policy": WORKER_CSP };
+    if (req.headers["if-none-match"] === etag) return send(res, 304, null, headers);
+    send(res, 200, body, headers);
+  };
+
   const libraryFor = (req: IncomingMessage) => buildLibrary(cache.downloads, store.progressOf(profileOf(req)), store.channels(), thumbs, { favourites: store.favouritesOf(profileOf(req)), channelUrls: store.channelUrls() });
 
   // ---- the files, piped from MeTube with their ranges
@@ -230,19 +260,12 @@ export async function createApp(deps: Deps): Promise<(req: IncomingMessage, res:
     if (read && path === "/healthz") return send(res, 200, "ok\n", { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
 
     if (read && (path === "/" || match(`/watch/${ID}`))) {
-      const page = shell({
-        lang: pickLang(cookie(req.headers.cookie, "lang"), req.headers["accept-language"]),
-        theme: parseTheme(cookie(req.headers.cookie, "theme")),
-        version: deps.version,
-        codename: deps.codename,
-        demo: config.demo,
-        metubeUrl: config.metubePublicUrl,
-        asset: (file) => `/assets/${file}`,
-      });
+      const page = pageFor(pickLang(cookie(req.headers.cookie, "lang"), req.headers["accept-language"]), parseTheme(cookie(req.headers.cookie, "theme")));
       return send(res, 200, page, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", Vary: "Cookie, Accept-Language" });
     }
 
     if (read && path.startsWith("/assets/")) return asset(req, res, path.slice("/assets/".length));
+    if (read && path === "/sw.js") return worker(req, res);
     if (read && path === "/manifest.webmanifest") return asset(req, res, "manifest.webmanifest");
     if (read && path === "/apple-touch-icon.png") return asset(req, res, "icons/apple-touch-icon.png");
     if (read && path === "/favicon.ico") return asset(req, res, "icons/favicon-32.png");

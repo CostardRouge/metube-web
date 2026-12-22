@@ -10,7 +10,7 @@ import { readConfig } from "../src/config.ts";
 import { createDemo } from "../src/demo.ts";
 import type { Library } from "../src/library.ts";
 import { createMeTube } from "../src/metube.ts";
-import { CSP } from "../src/security.ts";
+import { CSP, WORKER_CSP } from "../src/security.ts";
 import { openStore } from "../src/store.ts";
 
 // The whole server, on a real socket, in front of the demo MeTube.
@@ -53,6 +53,7 @@ test("the page loads nothing the policy forbids: no inline script or style, own 
   const markup = html.slice(0, html.indexOf('<script type="application/json"'));
   assert.equal(/<style|\sstyle="|\son[a-z]+="/.test(markup), false, "an inline style or handler");
   for (const [, src] of html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)) {
+    if ((src as string).startsWith("data:image/")) continue;
     assert.match(src as string, /^\/(assets\/|manifest\.webmanifest$)/);
     assert.equal((await fetch(`${base}${src}`)).status, 200, src);
   }
@@ -66,6 +67,31 @@ test("assets are revalidated by ETag, fonts kept for good", async () => {
   assert.match((await fetch(`${base}/assets/fonts/familjen-grotesk-latin-wght-normal.woff2`)).headers.get("cache-control") ?? "", /immutable/);
   assert.equal((await fetch(`${base}/assets/../src/server.ts`)).status, 404);
   assert.equal((await fetch(`${base}/assets/nothing.js`)).status, 404);
+});
+
+test("the icons are in the page itself: a gate would answer Safari's request for them with its sign-in", async () => {
+  const html = await (await fetch(`${base}/`)).text();
+  const icons = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"/g)].map((m) => m[1] as string);
+  assert.equal(icons.length, 3);
+  assert.ok(icons.every((href) => /^data:image\/(png|svg\+xml);base64,/.test(href)));
+  const touch = Buffer.from(icons[2]?.split(",")[1] ?? "", "base64");
+  assert.equal(touch.readUInt32BE(16), 180, "the width of the home screen's PNG");
+  assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest" crossorigin="use-credentials">/);
+  assert.match(html, /<meta name="apple-mobile-web-app-title" content="MeTube">/);
+});
+
+test("the worker knows the page's files, every one of them served, and never a video", async () => {
+  const res = await fetch(`${base}/sw.js`);
+  const body = await res.text();
+  assert.match(res.headers.get("content-type") ?? "", /javascript/);
+  assert.equal(res.headers.get("cache-control"), "no-cache");
+  assert.equal(res.headers.get("content-security-policy"), WORKER_CSP);
+  assert.match(WORKER_CSP, /connect-src 'self' https:\/\/i\.ytimg\.com(;|$)/);
+  const { version, files } = JSON.parse(/^self\.SHELL = (.+);\n/.exec(body)?.[1] ?? "{}") as { version: string; files: string[] };
+  assert.ok(version.length >= 12);
+  for (const file of ["/", "/manifest.webmanifest", "/assets/app.js", "/assets/offline.js", "/assets/app.css", "/assets/fonts/familjen-grotesk-latin-wght-normal.woff2"]) assert.ok(files.includes(file), file);
+  for (const file of files) assert.equal((await fetch(`${base}${file}`, { redirect: "error" })).status, 200, file);
+  assert.equal((await fetch(`${base}/sw.js`, { headers: { "If-None-Match": res.headers.get("etag") ?? "" } })).status, 304);
 });
 
 test("gives the library, and says 304 while it has not changed", async () => {
