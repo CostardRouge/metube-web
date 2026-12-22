@@ -4,7 +4,7 @@ Read before touching a page (`public/`), `src/html.ts`, `src/i18n.ts` or `src/th
 
 ## "Papier" is the design system (2026-12-22)
 
-**Decision**: MeTube Web wears the portfolio's paper, as Sésame, Winnow and Atelier do: paper `#f4f0e7`, ink `#1b1813`, vermilion `#d9442a`; Instrument Serif titles, Space Grotesk interface, JetBrains Mono figures; the fonts are Sésame's files, committed in `public/fonts/`. **Why**: the owner opens it from the same house, and the second brain's spec asks a new project to take what exists. A streaming service's black-and-red was the obvious look and was not taken. **How to apply**: ink is the primary action; **vermilion is the mark's dot, a kicker's dot and the focus ring, nothing else** — a progress bar is ink, a "downloading" dot is ink; three control heights 36 · 44 · 52 (44 under `pointer: coarse`); type steps 12 · 13 · 15 · 17 · 22 · 32, and 44 for the spotlight's title; a glyph comes from `icon()` in `public/ui.js` (a 24 grid, stroke 1.7), never a Unicode character.
+**Decision**: MeTube Web wears the portfolio's paper, as Sésame, Winnow and Atelier do: paper `#f4f0e7`, ink `#1b1813`, vermilion `#d9442a`; Instrument Serif titles, Space Grotesk interface, JetBrains Mono figures; the fonts are Sésame's files, committed in `public/fonts/`. **Why**: the owner opens it from the same house, and the second brain's spec asks a new project to take what exists. A streaming service's black-and-red was the obvious look and was not taken. **How to apply**: ink is the primary action; **vermilion is the mark's dot, a kicker's dot, the focus ring and the red arrow out to YouTube (the owner asked for that one, 2026-12-22), nothing else** — a progress bar is ink, a "downloading" dot is ink; three control heights 36 · 44 · 52 (44 under `pointer: coarse`); type steps 12 · 13 · 15 · 17 · 22 · 32, and 44 for the spotlight's title; a glyph comes from `icon()` in `public/ui.js` (a 24 grid, stroke 1.7), never a Unicode character.
 
 ## Light, dark or the device's; the stage is always dark (2026-12-22)
 
@@ -17,6 +17,10 @@ Three states, System by default, chosen in the ⋯ menu and kept in a cookie the
 ## The browser's own player (2026-12-22)
 
 **Decision**: `<video controls>`, not a custom control bar and not Media Chrome (which the extension vendors). **Why**: the native controls bring AirPlay, picture in picture, the subtitles menu, full screen and a correct touch behaviour on every platform for free, and are the accessible ones. What is added on top: resuming two seconds before where it stopped (with a chip, "Start over", for eight seconds), a position saved every 5 s, on pause, on seek, and by a beacon when the page hides or leaves; speed (kept per browser); shortcuts; the Media Session, so the system's media keys and lock screen work; and at the end a sheet — Keep, Watch again, Delete, Next — with **Keep focused**, as on the TV, so Enter never deletes. Every keydown the page handles is `preventDefault`ed, which also stops Chromium's own video shortcuts from firing twice.
+
+## Under the video: what the native controls lack (2026-12-22)
+
+**Decision**: `.player-bar` sits right under the video: favourite and repeat on the left, speed, picture in picture and ⋯ on the right; the page's top keeps only the way back. **Why**: the owner found them out of reach at the top. The title follows, with a red arrow after its last word (the source page), then the channel's name, a link when YouTube gave its page. Leaving by either pauses the video. **Repeat is `video.loop`**, not a replay at `ended`: the browser loops by itself with the screen locked. It belongs to the video on screen, the next one plays once. **Traps**: a looping video never fires `ended` and `video.ended` is always false, so the first return to the start (`seeking`) marks it watched and stops saving positions; and "has it ended?" is read before `loop` is set.
 
 ## No inline anything, so the DOM is built by hand (2026-12-22)
 

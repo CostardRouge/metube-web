@@ -8,6 +8,21 @@ in alphabetical order.
 
 ## [Unreleased]
 
+### Added
+
+- Repeat, for music: a button under the video (or `R`) plays it again and again
+  until it is switched off. Once played to the end it counts as watched.
+- Favourites: the heart under the video (or `H`), or a card's menu. They have
+  their own row and list, and each person has their own.
+- A red arrow after a video's title opens the original page, on YouTube or
+  wherever it comes from. The channel's name, now under the title, opens the
+  channel on YouTube.
+
+### Changed
+
+- Speed, picture in picture and the actions menu moved from the top of the page
+  to right under the video.
+
 ### Fixed
 
 - Installing the page on a phone's or a computer's home screen works behind a

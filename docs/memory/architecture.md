@@ -26,9 +26,13 @@ Read before touching the server (`src/`), MeTube's API, the ids, the positions o
 
 **Decision**: the page asks `/api/library` every 2 s while something downloads and every 15 s otherwise, not at all in a hidden tab; the server reads MeTube's `/history` at most every 1.5 s whoever asks, and answers 304 when the JSON's hash did not change. **Why**: MeTube pushes through socket.io, which would be a dependency and a second connection to keep alive through two proxies; the TV app polls at the same pace and nobody waits. When MeTube does not answer, the last list is kept and the answer says `metube.ok: false`: yesterday's library beats an empty page.
 
+## Favourites sit beside the positions (2026-12-22)
+
+`favourites[profile][key]` in the same file holds the moment each was chosen, so the list opens on the last one. `POST /api/favourite/<id>` sets or clears it; deleting through the page forgets it for everyone. **Not pruned**: a favourite whose download left MeTube costs a line and comes back with the video if it is downloaded again, and a MeTube that answers an empty list for a moment must not empty them.
+
 ## Channel names come from YouTube's oEmbed (2026-12-22)
 
-`/history` carries no channel. `src/channels.ts` asks `youtube.com/oembed` per video ID, four at a time, in the background: a name is stored; a 4xx (private, removed, embedding off) is stored as `""` and not asked again; a network error is asked again after five minutes. The first answer of a new library therefore files everything under "Other", and the next poll sorts it. `CHANNEL_LOOKUP=off` contacts nothing but MeTube. Another site's "channel" is its host name.
+`/history` carries no channel. `src/channels.ts` asks `youtube.com/oembed` per video ID, four at a time, in the background: a name is stored; a 4xx (private, removed, embedding off) is stored as `""` and not asked again; a network error is asked again after five minutes. The first answer of a new library therefore files everything under "Other", and the next poll sorts it. `CHANNEL_LOOKUP=off` contacts nothing but MeTube. Another site's "channel" is its host name. The same answer gives the channel's page (`channelUrls`), kept only when it starts with `https://www.youtube.com/`, since it becomes a link; a name stored by 0.1.0 without its page is asked for once more, and a video gone private since keeps its name.
 
 ## Adding asks for what a browser plays (2026-12-22)
 

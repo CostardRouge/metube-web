@@ -25,7 +25,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - It mirrors MeTube TV (rows by channel, resume, delete once watched) and adds what a browser has and a TV has not: search, a keyboard, pasting a link, the same position on every device.
 - Small on purpose: one process without dependencies, one data file, nothing in the background.
 - It stands behind MeTube's own gate and adds no account of its own.
-- MeTube stays the source of truth: nothing is cached but positions and channel names.
+- MeTube stays the source of truth: nothing is kept but positions, favourites and channel names.
 
 ## Decisions at a glance (details in the topic files)
 
@@ -34,7 +34,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - A download is named by an opaque id and looked up again in MeTube's list at every request; no path or URL from a browser reaches MeTube → `architecture.md`.
 - Positions live on the server, per person when the gate names one (`PROFILE_HEADERS`), so a video resumes on another device → `architecture.md`.
 - The page polls (2 s while something downloads, 15 s otherwise) and the server answers 304 while nothing changed; no socket → `architecture.md`.
-- The browser's own `<video controls>`, with shortcuts and the Media Session on top; no custom player → `frontend.md`.
+- The browser's own `<video controls>`, with shortcuts and the Media Session on top; no custom player; what they lack (favourite, repeat, speed, picture in picture, ⋯) sits right under the video → `frontend.md`.
 - The look is "Papier"; the stage is always dark; a video without a picture gets a drawn cover → `frontend.md`.
 - English and French from the start, the theme and the language in cookies the server reads → `frontend.md`.
 - A demo MeTube inside the process (`METUBE_URL=demo`) serves the screenshots, the tests and anyone who wants to try → `testing.md`.
@@ -43,7 +43,6 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 ## Open items (dated; remove when done)
 
 - 2026-12-22 — **Not wired to the register yet**: the private repository exists, but `bin/registry-setup.sh metube-web` in `second-brain` (his token, his machine) has not been run, so `registry.yml` reports nothing.
-- 2026-12-22 — **0.1.0 has no tag and no Release**: `release.yml` did not start on the push that created the repository. "Run workflow" publishes it; that is his to launch.
 - 2026-12-22 — **Read against the real MeTube, never written to it**: the whole history parses and every finished file answers, accented and special names, Matroska and a range into a 3 GB file included. Not tried: a delete with `DELETE_FILE_ON_TRASHCAN`, an add, and a person's own visit through the gate (sign-in, playback, the install on a phone).
 - 2026-12-22 — **Most real files are WebM or Matroska**, since MeTube's default takes the best format: a browser may refuse them, Safari and iOS first. To look at once deployed; asking MeTube for MP4 is what the add sheet does already.
 - 2026-12-22 — **Looked at in Chromium only** (the desktop app's browser pane, desktop and 375 px, both tones, both languages). Safari and iOS — AirPlay, the home-screen icon, picture in picture — are untried.

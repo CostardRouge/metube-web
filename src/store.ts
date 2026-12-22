@@ -1,26 +1,32 @@
-// What is kept between runs: playback positions per person, and the channel
-// names YouTube gave. One small JSON file, written whole and atomically; no
+// What is kept between runs: playback positions and favourites per person, and
+// the channel names and pages YouTube gave. One small JSON file, written whole and atomically; no
 // file at all in demo mode and in the tests.
 
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { Progress } from "./library.ts";
 
-type Data = { version: 1; progress: Record<string, Record<string, Progress>>; channels: Record<string, string> };
+type Data = { version: 1; progress: Record<string, Record<string, Progress>>; favourites: Record<string, Record<string, number>>; channels: Record<string, string>; channelUrls: Record<string, string> };
 
 export type Store = {
   progressOf(profile: string): Record<string, Progress>;
   setProgress(profile: string, key: string, progress: Progress): void;
-  /** A download deleted from MeTube: nobody's position survives it. */
+  /** When each favourite was chosen (ms), by MeTube key. */
+  favouritesOf(profile: string): Record<string, number>;
+  setFavourite(profile: string, key: string, since: number | null): void;
+  /** A download deleted from MeTube: nobody's position or favourite survives it. */
   forget(key: string): void;
   channels(): Record<string, string>;
   setChannels(found: Record<string, string>): void;
+  /** The channels' own pages, by video ID; "" when YouTube gave none. */
+  channelUrls(): Record<string, string>;
+  setChannelUrls(found: Record<string, string>): void;
   /** Positions of downloads MeTube no longer lists and nobody played for 30 days. */
   prune(liveKeys: Set<string>, now: number): void;
   flush(): Promise<void>;
 };
 
-const empty = (): Data => ({ version: 1, progress: {}, channels: {} });
+const empty = (): Data => ({ version: 1, progress: {}, favourites: {}, channels: {}, channelUrls: {} });
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function readProgress(v: unknown): Progress | null {
@@ -50,8 +56,18 @@ export function parseData(text: string): Data {
       data.progress[profile] = kept;
     }
   }
-  if (isRecord(root.channels)) {
-    for (const [id, name] of Object.entries(root.channels)) if (typeof name === "string") data.channels[id] = name;
+  if (isRecord(root.favourites)) {
+    for (const [profile, entries] of Object.entries(root.favourites)) {
+      if (!isRecord(entries)) continue;
+      const kept: Record<string, number> = {};
+      for (const [key, since] of Object.entries(entries)) if (typeof since === "number" && Number.isFinite(since)) kept[key] = since;
+      data.favourites[profile] = kept;
+    }
+  }
+  for (const field of ["channels", "channelUrls"] as const) {
+    const entries = root[field];
+    if (!isRecord(entries)) continue;
+    for (const [id, text] of Object.entries(entries)) if (typeof text === "string") data[field][id] = text;
   }
   return data;
 }
@@ -97,14 +113,26 @@ export async function openStore(file: string | null): Promise<Store> {
       data.progress[profile] = { ...data.progress[profile], [key]: progress };
       dirty();
     },
+    favouritesOf: (profile) => data.favourites[profile] ?? {},
+    setFavourite(profile, key, since) {
+      const { [key]: _, ...others } = data.favourites[profile] ?? {};
+      data.favourites[profile] = since === null ? others : { ...others, [key]: since };
+      dirty();
+    },
     forget(key) {
-      for (const entries of Object.values(data.progress)) delete entries[key];
+      for (const entries of [...Object.values(data.progress), ...Object.values(data.favourites)]) delete entries[key];
       dirty();
     },
     channels: () => data.channels,
     setChannels(found) {
       if (Object.keys(found).length === 0) return;
       data.channels = { ...data.channels, ...found };
+      dirty();
+    },
+    channelUrls: () => data.channelUrls,
+    setChannelUrls(found) {
+      if (Object.keys(found).length === 0) return;
+      data.channelUrls = { ...data.channelUrls, ...found };
       dirty();
     },
     prune(liveKeys, now) {

@@ -195,6 +195,7 @@ a.card-link:hover .thumb, a.card-link:focus-visible .thumb { transform: translat
 .thumb .shade strong { font: 500 22px/1 var(--mono); }
 .thumb .shade small { display: block; margin-top: 8px; font: 400 12px/1.3 var(--mono); opacity: 0.85; }
 .badge { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 99px; background: rgba(22, 19, 14, 0.72); color: #f4f0e7; font: 500 11px/1 var(--mono); }
+.badge.liked { left: auto; right: 8px; padding: 0 5px; }
 .play-hint { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity 0.15s; background: rgba(22, 19, 14, 0.28); color: #f4f0e7; }
 .play-hint span { width: 48px; height: 48px; border-radius: 50%; background: #f4f0e7; color: #1b1813; display: grid; place-items: center; }
 a.card-link:hover .play-hint { opacity: 1; }
@@ -253,11 +254,16 @@ dialog.sheet dd { margin: 0; color: var(--ink-2); }
 /* The stage: where a video plays. Always dark. */
 .stage { min-height: 100dvh; background: var(--paper); color: var(--ink); }
 .stage-top { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px; }
-.stage-top .spacer { flex: 1; }
-.stage-top select { height: 36px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--card); font: 500 12px var(--mono); }
 .stage-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; padding: 0 28px 64px; max-width: 1680px; margin: 0 auto; }
-.screen { position: relative; background: #000; border-radius: var(--r-card); overflow: hidden; aspect-ratio: 16 / 9; max-height: calc(100dvh - 190px); width: 100%; }
+.screen { position: relative; background: #000; border-radius: var(--r-card); overflow: hidden; aspect-ratio: 16 / 9; max-height: calc(100dvh - 238px); width: 100%; }
 .screen video { width: 100%; height: 100%; display: block; background: #000; }
+/* What the browser's own controls do not have, right under them */
+.player-bar { display: flex; align-items: center; gap: 8px; padding-top: 12px; }
+.player-bar .spacer { flex: 1; }
+.player-bar select { height: 36px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--card); font: 500 12px var(--mono); }
+.toggle[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); color: var(--btn-ink); }
+.toggle[aria-pressed="true"]:hover { background: var(--ink-2); border-color: var(--ink-2); }
+@media (pointer: coarse) { .player-bar select { height: 44px; font-size: 16px; } }
 .chip { position: absolute; left: 16px; top: 16px; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 11px; background: rgba(22, 19, 14, 0.78); color: #f4f0e7; font-size: 13px; backdrop-filter: blur(8px); }
 .chip button { all: unset; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .chip button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -268,6 +274,14 @@ dialog.sheet dd { margin: 0; color: var(--ink-2); }
 .stage-info { padding: 20px 4px 0; display: grid; gap: 10px; }
 .stage-info h1 { font: 400 32px/1.1 var(--serif); letter-spacing: -0.01em; text-wrap: balance; }
 .stage-info .spot-meta { margin-bottom: 6px; }
+/* The way out to YouTube, after the title's last word: the owner's one red button */
+.source { position: relative; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: #d9442a; color: #fbf8f1; vertical-align: 0.02em; transition: background 0.12s; }
+.source::after { content: ""; position: absolute; inset: -9px; }
+.source:hover { background: #b9361f; }
+.stage-channel { font-size: 15px; font-weight: 500; color: var(--ink-2); }
+.stage-channel a { display: inline-flex; align-items: center; gap: 4px; }
+.stage-channel a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.stage-channel svg { color: var(--faint); }
 .stage-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .next h2 { font: 500 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); margin: 6px 0 12px; }
 .next a { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px; padding: 6px; margin: 0 -6px; border-radius: 12px; align-items: center; }

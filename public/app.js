@@ -17,7 +17,7 @@ function readAddress() {
   const watch = /^\/watch\/([\w-]{8,32})$/.exec(url.pathname);
   if (watch) return { stage: watch[1] };
   const f = url.searchParams.get("f");
-  const filter = url.searchParams.has("c") ? { kind: "channel", name: url.searchParams.get("c") } : ["resume", "active", "unwatched"].includes(f) ? { kind: f } : { kind: "all" };
+  const filter = url.searchParams.has("c") ? { kind: "channel", name: url.searchParams.get("c") } : ["resume", "favourites", "active", "unwatched"].includes(f) ? { kind: f } : { kind: "all" };
   // A share sheet puts the link in "link", or somewhere in the shared text ("add").
   const shared = url.searchParams.get("link") || /https?:\/\/\S+/.exec(url.searchParams.get("add") ?? "")?.[0] || null;
   return { filter, query: url.searchParams.get("q") ?? "", add: shared };

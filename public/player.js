@@ -80,20 +80,54 @@ function play(stage, { item, tracks, next }, page) {
     else video.requestPictureInPicture?.().catch(() => {});
   };
 
+  // Repeat is this video's: the next one plays once. The browser loops the file
+  // itself, so a song starts again with the screen locked or the tab hidden.
+  const repeat = h("button", { class: "btn toggle", type: "button", "aria-label": t("repeat"), title: t("repeat"), "aria-pressed": "false", onclick: () => toggleRepeat() }, icon("repeat"), h("span", { class: "wide" }, t("repeat")));
+  const toggleRepeat = () => {
+    // Read before: a looping video never says it has ended.
+    const over = video.ended;
+    video.loop = !video.loop;
+    repeat.setAttribute("aria-pressed", String(video.loop));
+    if (video.loop && over) again();
+  };
+
+  let favourite = item.favourite === true;
+  const heart = h("button", { class: "btn toggle", type: "button", "aria-label": t("favourite"), title: t("favourite"), onclick: () => setFavourite(!favourite) });
+  const drawHeart = () => {
+    heart.setAttribute("aria-pressed", String(favourite));
+    heart.replaceChildren(icon(favourite ? "heartOn" : "heart"), h("span", { class: "wide" }, t("favourite")));
+  };
+  drawHeart();
+  const sendFavourite = actions.favourite;
+  const setFavourite = async (on) => {
+    if (await sendFavourite(item, on)) {
+      favourite = on;
+      drawHeart();
+    }
+  };
+  actions.favourite = (_, on) => setFavourite(on);
+
   const tools = [
+    heart,
+    repeat,
     h("span", { class: "spacer" }),
     speed,
     pip ? h("button", { class: "btn square", type: "button", "aria-label": t("pip"), title: t("pip"), onclick: togglePip }, icon("pip")) : null,
-    h("button", { class: "btn square", type: "button", "aria-label": t("actionsFor", item.title), "aria-haspopup": "menu", onclick: (event) => openMenu(event.currentTarget, () => itemMenu({ ...item, progress: { position: video.currentTime, duration: video.duration || 0, watched: watched, lastPlayed: 0 } }, actions)) }, icon("more")),
+    h("button", { class: "btn square", type: "button", "aria-label": t("actionsFor", item.title), "aria-haspopup": "menu", onclick: (event) => openMenu(event.currentTarget, () => itemMenu({ ...item, favourite, progress: { position: video.currentTime, duration: video.duration || 0, watched: watched, lastPlayed: 0 } }, actions)) }, icon("more")),
   ];
-  stage.querySelector(".stage-top").append(...tools.filter(Boolean));
+  const bar = h("div", { class: "player-bar", role: "group", "aria-label": t("playerControls") }, tools);
 
   let watched = item.progress?.watched === true;
+  // Out to where the video comes from, and to its channel. The sound does not follow twice.
+  const away = (href, attrs, ...children) => h("a", { href, target: "_blank", rel: "noreferrer noopener", onclick: () => video.pause(), ...attrs }, ...children);
+  const source = /^https?:\/\//i.test(item.source) ? away(item.source, { class: "source", "aria-label": t("openSource", item.host ?? t("otherChannel")), title: t("openSource", item.host ?? t("otherChannel")) }, icon("out", 16)) : null;
+  const channel = item.channelUrl ? away(item.channelUrl, { title: t("openChannel", channelName(item)) }, channelName(item), icon("out", 14)) : channelName(item);
+
   stage.append(
     h(
       "div",
       { class: "stage-body" },
-      h("div", {}, screen, h("section", { class: "stage-info" }, h("p", { class: "kicker" }, channelName(item)), h("h1", { tabindex: "-1" }, item.title), h("p", { class: "spot-meta mono" }, facts(item)))),
+      h("div", {}, screen, bar, h("section", { class: "stage-info" }, h("h1", { tabindex: "-1" }, item.title, source ? ["\u00a0", source] : null), h("p", { class: "stage-channel" }, channel), h("p", { class: "spot-meta mono" }, facts(item)))),
       next.length
         ? h(
             "aside",
@@ -116,6 +150,16 @@ function play(stage, { item, tracks, next }, page) {
     savedAt = Date.now();
     api.progress(item.id, position()).catch(() => {});
   };
+  const finish = () => {
+    api.progress(item.id, { ...position(), ended: true }).catch(() => {});
+    ended = true;
+    watched = true;
+  };
+  const again = () => {
+    ended = false;
+    video.currentTime = 0;
+    video.play().catch(() => {});
+  };
 
   video.addEventListener(
     "loadedmetadata",
@@ -133,21 +177,23 @@ function play(stage, { item, tracks, next }, page) {
     },
     { once: true },
   );
-  video.addEventListener("timeupdate", () => save());
+  // A loop never says "ended", only that it went back to the start: played once
+  // to the end is watched, and the rounds after it leave no position to resume.
+  let last = 0;
+  video.addEventListener("seeking", () => {
+    if (video.loop && !ended && video.currentTime < 1 && last > video.duration - 3) finish();
+  });
+  video.addEventListener("timeupdate", () => {
+    last = video.currentTime;
+    save();
+  });
   video.addEventListener("pause", () => save(true));
   video.addEventListener("seeked", () => save(true));
   video.addEventListener("play", () => screen.querySelector(".ended")?.remove());
   video.addEventListener("ended", () => {
-    api.progress(item.id, { ...position(), ended: true }).catch(() => {});
-    ended = true;
-    watched = true;
+    finish();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     screen.querySelector(".chip")?.remove();
-    const again = () => {
-      ended = false;
-      video.currentTime = 0;
-      video.play().catch(() => {});
-    };
     const keep = h("button", { class: "btn", type: "button", onclick: () => page.go("/") }, t("keep"));
     screen.append(
       h(
@@ -208,6 +254,8 @@ function play(stage, { item, tracks, next }, page) {
     f: () => (document.fullscreenElement ? document.exitFullscreen() : (video.requestFullscreen?.() ?? video.webkitEnterFullscreen?.())),
     c: captions,
     p: () => pip && togglePip(),
+    r: toggleRepeat,
+    h: () => setFavourite(!favourite),
     n: goNext,
     "<": () => step(-1),
     ">": () => step(1),

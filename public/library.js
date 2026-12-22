@@ -49,6 +49,7 @@ export function thumb(item, { hint = true } = {}) {
     if (hint) node.append(h("span", { class: "play-hint" }, h("span", {}, icon("play", 22))));
     if (item.progress?.watched) node.append(h("span", { class: "badge" }, icon("check", 13), t("watched")));
     else if (item.audio) node.append(h("span", { class: "badge" }, icon("music", 13), t("audio")));
+    if (item.favourite) node.append(h("span", { class: "badge liked" }, icon("heartOn", 13), h("span", { class: "sr" }, t("favourite"))));
     if (item.progress && !item.progress.watched && item.progress.position > 0) node.append(bar(fraction(item.progress)));
   }
   return node;
@@ -60,6 +61,7 @@ export function itemMenu(item, actions) {
   if (item.state === "done") {
     if (item.progress?.position > 0) items.push(menuItem("restart", t("playFromStart"), () => actions.open(item, { restart: true })));
     items.push(item.progress?.watched ? menuItem("eyeOff", t("markUnwatched"), () => actions.watched(item, false)) : menuItem("eye", t("markWatched"), () => actions.watched(item, true)));
+    items.push(item.favourite ? menuItem("heartOn", t("removeFavourite"), () => actions.favourite(item, false)) : menuItem("heart", t("addFavourite"), () => actions.favourite(item, true)));
     items.push(h("a", { href: `/media/${item.id}?download=1`, role: "menuitem", download: "", onclick: closeMenu }, icon("download"), t("downloadFile")));
   }
   if (item.state === "error") items.push(menuItem("restart", t("tryAgain"), () => actions.retry(item)));
@@ -120,6 +122,7 @@ export function renderRail(rail, state, actions) {
     h("h2", {}, t("library")),
     link({ kind: "all" }, t("all"), done),
     library.resume.length ? link({ kind: "resume" }, t("resumeList"), library.resume.length) : null,
+    library.favourites.length ? link({ kind: "favourites" }, t("favourites"), library.favourites.length) : null,
     library.active.length ? link({ kind: "active" }, t("downloading"), library.active.length, true) : null,
     link({ kind: "unwatched" }, t("unwatched"), library.unwatched.length),
     h("h2", {}, t("channels"), h("button", { type: "button", title: t("sortChannels"), onclick: () => actions.sort(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length]) }, icon("sort", 14), t(`sort_${sort}`))),
@@ -155,6 +158,7 @@ export function renderMain(main, state, actions) {
       if (lead) nodes.push(spotlight(lead, actions));
       const shelves = [
         { key: "resume", title: t("resumeList"), items: pick(library.resume), href: "/?f=resume" },
+        { key: "favourites", title: t("favourites"), items: pick(library.favourites), href: "/?f=favourites" },
         { key: "active", title: t("downloading"), items: pick(library.active), href: "/?f=active" },
         ...sortChannels(library.channels, sort).map((c) => ({ key: `c:${c.name}`, title: c.name || t("otherChannel"), items: pick(c.ids), href: filterHref({ kind: "channel", name: c.name }) })),
       ];
@@ -171,7 +175,7 @@ export function renderMain(main, state, actions) {
       }
     }
   } else {
-    const lists = { resume: [t("resumeList"), library.resume], active: [t("downloading"), library.active], unwatched: [t("unwatched"), library.unwatched] };
+    const lists = { resume: [t("resumeList"), library.resume], favourites: [t("favourites"), library.favourites], active: [t("downloading"), library.active], unwatched: [t("unwatched"), library.unwatched] };
     const [title, ids] = filter.kind === "channel" ? [filter.name || t("otherChannel"), library.channels.find((c) => c.name === filter.name)?.ids ?? []] : lists[filter.kind];
     const items = pick(ids);
     nodes.push(h("div", { class: "page-head" }, h("h1", {}, title), h("span", { class: "mono" }, count("videos", items.length))));
@@ -270,7 +274,7 @@ export function shortcutsSheet() {
       "div",
       {},
       h("h2", {}, t("shortcuts")),
-      h("dl", {}, row(["/"], t("keySearch")), row(["A"], t("keyAdd")), row(["←", "→", "↑", "↓"], t("keyWalk")), row(["Space", "K"], t("keyPlay")), row(["J", "L"], t("keySeek")), row(["F"], t("keyFullscreen")), row(["M"], t("keyMute")), row(["C"], t("keyCaptions")), row(["P"], t("keyPip")), row(["<", ">"], t("keySpeed")), row(["N"], t("keyNext")), row(["Esc"], t("keyBack"))),
+      h("dl", {}, row(["/"], t("keySearch")), row(["A"], t("keyAdd")), row(["←", "→", "↑", "↓"], t("keyWalk")), row(["Space", "K"], t("keyPlay")), row(["J", "L"], t("keySeek")), row(["F"], t("keyFullscreen")), row(["M"], t("keyMute")), row(["C"], t("keyCaptions")), row(["P"], t("keyPip")), row(["R"], t("keyRepeat")), row(["H"], t("keyFavourite")), row(["<", ">"], t("keySpeed")), row(["N"], t("keyNext")), row(["Esc"], t("keyBack"))),
       h("footer", {}, h("button", { class: "btn primary", type: "button", autofocus: true, onclick: () => dialog.close("") }, t("close"))),
     ),
   );
@@ -286,6 +290,16 @@ export function itemActions({ open, after }) {
         await after();
       } catch (error) {
         toast(problem(error), { bad: true });
+      }
+    },
+    async favourite(item, favourite) {
+      try {
+        await api.favourite(item.id, favourite);
+        await after();
+        return true;
+      } catch (error) {
+        toast(problem(error), { bad: true });
+        return false;
       }
     },
     async retry(item) {

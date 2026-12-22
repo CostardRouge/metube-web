@@ -24,6 +24,7 @@ async function main() {
   const store = await openStore(demo ? null : join(resolve(config.dataDir), "state.json"));
   if (demo) {
     store.setChannels(demo.channels);
+    store.setChannelUrls(demo.channelUrls);
     for (const [key, progress] of Object.entries(demo.progress)) store.setProgress("everyone", key, progress);
   }
   const metube = createMeTube(demo ? "http://demo" : config.metubeUrl, config, demo ? demo.fetch : fetch);
