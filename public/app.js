@@ -5,11 +5,12 @@
 
 import { api } from "./api.js";
 import { addSheet, focusCard, itemActions, renderMain, renderRail, shortcutsSheet, walkCards } from "./library.js";
+import { installer, recall, remember } from "./offline.js";
 import { createPlayer } from "./player.js";
-import { boot, closeMenu, h, icon, mark, openMenu, problem, t, toast } from "./ui.js";
+import { boot, closeMenu, h, icon, mark, openMenu, paintBar, problem, sheet, t, toast } from "./ui.js";
 
 const app = document.getElementById("app");
-const state = { library: null, etag: null, filter: { kind: "all" }, query: "", sort: ["recent", "name", "count"].includes(localStorage.getItem("sort")) ? localStorage.getItem("sort") : "recent" };
+const state = { library: null, etag: null, away: null, filter: { kind: "all" }, query: "", sort: ["recent", "name", "count"].includes(localStorage.getItem("sort")) ? localStorage.getItem("sort") : "recent" };
 let view = null; // { kind: "library", rail, main, search } | { kind: "stage", id }
 let last = { path: "/", y: 0 }; // where the library was when a video was opened
 let timer = null;
@@ -80,8 +81,10 @@ function settingsMenu(anchor) {
       if (name === "lang") return location.reload();
       if (value === "system") delete document.documentElement.dataset.theme;
       else document.documentElement.dataset.theme = value;
+      paintBar(false);
       closeMenu();
     } }, label);
+  const install = installer(installSheet);
   openMenu(anchor, () => [
     h("div", { class: "label" }, t("theme")),
     h("div", { class: "seg" }, pick("theme", "system", t("themeSystem"), theme), pick("theme", "light", t("themeLight"), theme), pick("theme", "dark", t("themeDark"), theme)),
@@ -89,10 +92,16 @@ function settingsMenu(anchor) {
     h("div", { class: "seg" }, pick("lang", "en", "English", boot.lang), pick("lang", "fr", "Français", boot.lang)),
     h("hr"),
     h("button", { type: "button", onclick: () => { closeMenu(); shortcutsSheet(); } }, icon("keyboard"), t("shortcuts")),
+    install ? h("button", { type: "button", onclick: () => { closeMenu(); install(); } }, icon("download"), t("install")) : null,
     boot.metubeUrl ? h("a", { href: boot.metubeUrl, target: "_blank", rel: "noreferrer noopener", onclick: closeMenu }, icon("external"), t("openMeTube")) : null,
     h("hr"),
     h("div", { class: "about" }, `MeTube Web ${boot.version} « ${boot.codename} »`, boot.demo ? h("div", {}, t("demoNote")) : null),
   ]);
+}
+
+/** An iPhone installs a page by hand, from Safari's own menu. */
+function installSheet() {
+  return sheet((dialog) => h("div", {}, h("h2", {}, t("install")), h("p", {}, t("installBody")), h("footer", {}, h("button", { class: "btn primary", type: "button", autofocus: true, onclick: () => dialog.close("") }, t("close")))));
 }
 
 function mountLibrary() {
@@ -145,12 +154,14 @@ function route() {
     const origin = app.querySelector(`[data-id="${address.stage}"] .thumb`)?.getBoundingClientRect() ?? null;
     if (view?.kind === "library") last = { path: view.path, y: window.scrollY, id: address.stage };
     view = { kind: "stage", id: address.stage };
+    paintBar(true);
     player.mount(app, address.stage, origin);
     return;
   }
   const from = view?.kind;
   // Before the page changes under it: the video leaves from where it was.
   if (from === "stage") player.leave();
+  paintBar(false);
   state.filter = address.filter;
   state.query = address.query;
   if (from !== "library") mountLibrary();
@@ -175,29 +186,55 @@ function route() {
 
 // ---- reading the library
 
-let failing = false;
+let misses = 0;
+let readAt = 0; // when the library on screen was read
+/** Nothing on screen yet: the library as it was last read here, until the server answers. */
+async function showKept() {
+  if (state.library) return false;
+  const kept = await recall();
+  if (!kept || state.library) return false;
+  state.library = kept.library;
+  state.away = readAt = kept.at;
+  draw();
+  return true;
+}
+
 async function refresh(now = false) {
   clearTimeout(timer);
   if (now || document.visibilityState === "visible") {
     try {
       const answer = await api.library(state.etag);
+      const back = state.away !== null;
+      misses = 0;
+      readAt = Date.now();
+      state.away = null;
       if (answer) {
+        remember(answer.library);
         state.library = answer.library;
         state.etag = answer.etag;
         // Deleted from elsewhere while it played in its corner.
         if (player.docked() && state.library.metube.ok && !state.library.items.some((i) => i.id === player.docked())) player.forget(player.docked());
         draw();
-      }
-      failing = false;
+      } else if (back) draw();
     } catch (error) {
-      // Said once, not at every try; the last library stays on screen.
-      if (!failing) toast(problem(error), { bad: true, ms: 8000, ...(error.kind === "access" ? { action: { label: t("signInAgain"), run: () => location.reload() } } : {}) });
-      failing = true;
+      misses++;
+      if (error.kind === "access") {
+        // Said once, not at every try; the last library stays on screen.
+        if (misses === 1) toast(problem(error), { bad: true, ms: 8000, action: { label: t("signInAgain"), run: () => location.reload() } });
+      } else {
+        // Opened without a network: the library as it was last read here.
+        const kept = await showKept();
+        // One poll lost on the way from the wifi to the street is not worth a word.
+        if (state.library && !kept && (misses > 1 || !navigator.onLine)) {
+          state.away = readAt;
+          draw();
+        }
+      }
       if (!state.library && view?.kind === "library") view.main.replaceChildren(h("div", { class: "blank" }, h("h1", {}, t("troubleTitle")), h("p", {}, problem(error)), h("button", { class: "btn primary big", type: "button", onclick: () => refresh(true) }, t("tryAgain"))));
     }
   }
-  // Every 2 s while something downloads, every 15 s otherwise.
-  timer = setTimeout(refresh, state.library?.active.length ? 2000 : 15000);
+  // Every 2 s while something downloads, every 15 s otherwise; sooner when the server did not answer.
+  timer = setTimeout(refresh, misses ? 5000 : state.library?.active.length ? 2000 : 15000);
 }
 
 // ---- the page's own listeners
@@ -209,6 +246,8 @@ document.addEventListener("click", (event) => {
   go(link.getAttribute("href"));
 });
 window.addEventListener("popstate", route);
+window.addEventListener("online", () => refresh(true));
+window.addEventListener("offline", () => refresh(true));
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") refresh(true);
 });
@@ -235,3 +274,5 @@ document.addEventListener("keydown", (event) => {
 
 route();
 refresh(true);
+// A server that hangs says neither yes nor no.
+setTimeout(showKept, 4000);

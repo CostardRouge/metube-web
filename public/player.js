@@ -155,12 +155,33 @@ export function createPlayer(page) {
     });
     video.addEventListener("error", () => {
       if (!video.error) return;
-      if (!stage) {
-        close();
-        return toast(t("cannotPlayTitle"), { bad: true });
-      }
-      screen.append(h("div", { class: "ended" }, h("h2", {}, t("cannotPlayTitle")), h("p", {}, t("cannotPlayBody")), h("div", {}, h("a", { class: "btn", href: `/media/${item.id}?download=1`, download: "" }, icon("download"), t("downloadFile")))));
+      const cut = video.error.code === MediaError.MEDIA_ERR_NETWORK;
+      const at = last;
+      // The browser says "cannot play" for a file it never received too: the server settles it.
+      api.watch(item.id).then(() => cut, (error) => error.kind !== "not_found").then((lost) => {
+        if (on !== s || !video.error) return;
+        if (!stage) {
+          close();
+          return toast(lost ? t("lostTitle") : t("cannotPlayTitle"), { bad: true });
+        }
+        screen.querySelector(".ended")?.remove();
+        screen.append(
+          lost
+            ? h("div", { class: "ended" }, h("h2", {}, t("lostTitle")), h("p", {}, t("lostBody")), h("div", {}, h("button", { class: "btn", type: "button", onclick: () => reload(at) }, icon("restart"), t("tryAgain"))))
+            : h("div", { class: "ended" }, h("h2", {}, t("cannotPlayTitle")), h("p", {}, t("cannotPlayBody")), h("div", {}, h("a", { class: "btn", href: `/media/${item.id}?download=1`, download: "" }, icon("download"), t("downloadFile")))),
+        );
+      });
     });
+    /** After a cut: the file is asked again, from where it stopped. */
+    const reload = (at) => {
+      screen.querySelector(".ended")?.remove();
+      if (at > 0) video.addEventListener("loadedmetadata", () => {
+        video.playbackRate = storedSpeed();
+        video.currentTime = at;
+      }, { once: true });
+      video.load();
+      video.play().catch(() => {});
+    };
 
     const mediaKeys = () => {
       if (!("mediaSession" in navigator)) return;

@@ -52,6 +52,7 @@ const ICONS = {
   repeat: ["M4.5 11.500v-1A4 4 0 0 1 8.500 6.500H19", "M16 3.500l3 3-3 3", "M19.500 12.500v1a4 4 0 0 1-4 4H5", "M8 20.500l-3-3 3-3"],
   heart: ["M12 19.500S4 15 4 9.300A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 8 2.100c0 5.700-8 10.200-8 10.200z"],
   heartOn: ["f:M12 20.300S3.200 15.500 3.200 9.300A5.100 5.100 0 0 1 12 6a5.100 5.100 0 0 1 8.800 3.300c0 6.200-8.800 11-8.800 11z"],
+  offline: ["M4 4l16 16", "M8.500 16.200a5 5 0 0 1 5.300-1", "M5 12.700a10 10 0 0 1 4.300-2.600", "M13.500 9.700a10 10 0 0 1 5.500 3", "M2 9.200a14.500 14.500 0 0 1 4.200-2.700", "M10.500 5.100A14.500 14.500 0 0 1 22 9.200", "f:M12 18.200a1.300 1.300 0 1 0 0 2.600 1.300 1.300 0 0 0 0-2.600z"],
   next: ["f:M6 5.500v13l9-6.500z", "M18 5.500v13"],
 };
 
@@ -85,6 +86,12 @@ export function mark() {
     svg.append(path);
   }
   return svg;
+}
+
+/** The system's bar takes the page's tone: always dark over a video, else the chosen theme or the device's. */
+export function paintBar(stage) {
+  const theme = stage ? "dark" : document.documentElement.dataset.theme;
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = (theme ?? (meta.media.includes("dark") ? "dark" : "light")) === "dark" ? "#061a30" : "#ffffff";
 }
 
 // ---- figures

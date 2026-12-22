@@ -29,6 +29,8 @@ The screenshots show the demo library: made-up titles and channels, drawn covers
   offers it, and the system's media keys. Links to the original page and to the channel.
 - **It goes on while you browse**: back in the library, a video that plays moves to a corner of the
   page (a bar at the bottom on a phone), and its picture turns blue as it goes.
+- **An app on the phone**: add it to the home screen (its icon and name work behind a sign-in gate
+  too). Without a network it opens on the library as it was last read; videos need the connection.
 - **Favourites**, per person, with their own list. A favourite keeps its colours once watched.
 - **At the end of a video**: keep it, watch it again, delete it from MeTube, or play the next one.
   *Keep* has the focus, so Enter never deletes by accident.

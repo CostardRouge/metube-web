@@ -8,7 +8,7 @@ Read before touching the server (`src/`), MeTube's API, the ids, the positions o
 
 ## No dependency, no build (2026-12-22)
 
-**Decision**: `node:http`, `fetch` and `node:test`; the pages are ES modules served as written. **Why**: the thing is twenty routes and a proxy, and every dependency is a Dependabot pull request for ever (C20's lesson). `metube-extension` already runs the portfolio's "no build, no dependency" way. **How to apply**: routes are plain `if`s in `route()` (`src/app.ts`), matched with `match()`; a new one states its method first. Assets are read into memory at boot and answered with an ETag and `no-cache` — modules import each other by relative path, so a hash in the URL would need a build; fonts alone are `immutable`. Outside production (`NODE_ENV`), they are read again at each request so an edit shows on reload.
+**Decision**: `node:http`, `fetch` and `node:test`; the pages are ES modules served as written. **Why**: the thing is twenty routes and a proxy, and every dependency is a Dependabot pull request for ever (C20's lesson). `metube-extension` already runs the portfolio's "no build, no dependency" way. **How to apply**: routes are plain `if`s in `route()` (`src/app.ts`), matched with `match()`; a new one states its method first. Assets are read into memory at boot and answered with an ETag and `no-cache` (the offline worker does not change that, see `frontend.md`) — modules import each other by relative path, so a hash in the URL would need a build; fonts alone are `immutable`. Outside production (`NODE_ENV`), they are read again at each request so an edit shows on reload.
 
 ## Ids are opaque, and nothing from a browser reaches MeTube (2026-12-22)
 

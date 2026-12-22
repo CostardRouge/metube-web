@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-async function call(path, { method = "GET", body, headers = {} } = {}) {
+async function call(path, { method = "GET", body, headers = {}, signal } = {}) {
   let res;
   try {
     res = await fetch(path, {
@@ -19,6 +19,7 @@ async function call(path, { method = "GET", body, headers = {} } = {}) {
       body: body === undefined ? undefined : JSON.stringify(body),
       // A gate in front (Cloudflare Access, oauth2-proxy) answers an expired session with a redirect to its sign-in page.
       redirect: "manual",
+      signal,
     });
   } catch {
     throw new ApiError("offline");
@@ -31,9 +32,9 @@ async function call(path, { method = "GET", body, headers = {} } = {}) {
 }
 
 export const api = {
-  /** The library, or null when it has not changed since `etag`. */
+  /** The library, or null when it has not changed since `etag`. A request that hangs is given up: it would stop the polling. */
   async library(etag) {
-    const { data, etag: next } = await call("/api/library", { headers: etag ? { "If-None-Match": etag } : {} });
+    const { data, etag: next } = await call("/api/library", { headers: etag ? { "If-None-Match": etag } : {}, signal: AbortSignal.timeout(30_000) });
     return data ? { library: data, etag: next } : null;
   },
   watch: async (id) => (await call(`/api/watch/${id}`)).data,

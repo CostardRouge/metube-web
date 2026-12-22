@@ -188,6 +188,8 @@ a:hover > .thumb::after, a:focus-visible > .thumb::after { opacity: 0; }
 .blank h1 { font: 700 44px/1 var(--sans); letter-spacing: -0.035em; color: var(--ink); }
 .stage .blank { padding: 0 32px; }
 .notice { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 13px 18px; color: var(--danger); background: var(--danger-wash); }
+.notice .i { flex: none; }
+.notice.calm { color: var(--ink); background: var(--well); }
 .skeleton { background: linear-gradient(90deg, var(--well), color-mix(in oklab, var(--well), var(--paper) 55%), var(--well)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 

@@ -16,6 +16,9 @@ export const CSP = [
   "object-src 'none'",
 ].join("; ");
 
+/** The worker keeps the library's pictures for a day without a network: it alone may read them from YouTube. */
+export const WORKER_CSP = CSP.replace("connect-src 'self'", "connect-src 'self' https://i.ytimg.com");
+
 export const COMMON_HEADERS: Record<string, string> = {
   "Content-Security-Policy": CSP,
   "X-Content-Type-Options": "nosniff",
