@@ -164,6 +164,12 @@ test("keeps the theme and the language in cookies the server reads", async () =>
   assert.deepEqual(reset.headers.getSetCookie(), ["theme=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure"]);
 });
 
+test("asks for the manifest with the session, or a gate in front answers it with its sign-in page", async () => {
+  const page = await (await fetch(`${base}/`)).text();
+  const link = /<link rel="manifest"[^>]*>/.exec(page)?.[0] ?? "";
+  assert.ok(link.includes('crossorigin="use-credentials"'), link);
+});
+
 test("answers the small things: health, a drawn cover, the manifest, an unknown path", async () => {
   assert.equal(await (await fetch(`${base}/healthz`)).text(), "ok\n");
   const cover = await fetch(`${base}/thumb/abcdefgh12345678.svg`);

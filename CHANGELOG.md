@@ -8,6 +8,12 @@ in alphabetical order.
 
 ## [Unreleased]
 
+### Fixed
+
+- Installing the page on a phone's or a computer's home screen works behind a
+  sign-in gate such as Cloudflare Access: the browser now sends its session
+  when it reads the app's name and icons.
+
 ## [0.1.0] - 2026-12-22 — Amorce
 
 The first version: a watching room for a self-hosted MeTube, in the browser.
