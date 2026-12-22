@@ -1,0 +1,24 @@
+{
+	// Biome's recommended rules, as in Sésame and Winnow; no formatter yet. A
+	// rule switched off is listed here with its reason.
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"files": { "includes": ["src/**", "test/**", "scripts/**", "public/**"] },
+	"formatter": { "enabled": false },
+	"assist": { "enabled": false },
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"style": {
+				// The stylesheet is flat and ordered by component (controls, shell,
+				// shelves, menus, the stage), not by specificity.
+				"noDescendingSpecificity": "off"
+			},
+			"complexity": {
+				// Two uses, both on purpose: [hidden] must win over a component's
+				// display, and the reduced-motion reset must win over everything.
+				"noImportantStyles": "off"
+			}
+		}
+	}
+}

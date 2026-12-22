@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.dist
+.idea/
+.vscode/
+.DS_Store
+*.tsbuildinfo
+coverage/
+data/

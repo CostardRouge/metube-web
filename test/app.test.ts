@@ -1,0 +1,201 @@
+import assert from "node:assert/strict";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { dirname, join } from "node:path";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createApp } from "../src/app.ts";
+import { createChannelLookup } from "../src/channels.ts";
+import { readConfig } from "../src/config.ts";
+import { createDemo } from "../src/demo.ts";
+import type { Library } from "../src/library.ts";
+import { createMeTube } from "../src/metube.ts";
+import { CSP } from "../src/security.ts";
+import { openStore } from "../src/store.ts";
+
+// The whole server, on a real socket, in front of the demo MeTube.
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+let server: Server;
+let base = "";
+let clock = 1_800_000_000_000;
+
+before(async () => {
+  const demo = createDemo({ clip: join(root, "demo", "clip.mp4"), now: () => clock });
+  const store = await openStore(null);
+  store.setChannels(demo.channels);
+  const config = readConfig({ METUBE_URL: "demo", PROFILE_HEADERS: "x-forwarded-email", NODE_ENV: "production" });
+  const handle = await createApp({ config, metube: createMeTube("http://demo", config, demo.fetch), store, lookup: createChannelLookup(store, fetch, false), thumbs: () => null, version: "9.9.9", codename: "Essai", publicDir: join(root, "public"), now: () => clock });
+  server = createServer((req, res) => void handle(req, res));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+after(() => server.close());
+
+const own = () => ({ Origin: base, "Content-Type": "application/json" });
+const post = (path: string, body: unknown, headers: Record<string, string> = own()) => fetch(`${base}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+const library = async (headers: Record<string, string> = {}) => (await (await fetch(`${base}/api/library`, { headers })).json()) as Library & { metube: { ok: boolean } };
+const titled = async (title: string) => (await library()).items.find((i) => i.title.startsWith(title))?.id as string;
+
+test("serves the page in its language and tone, with the security headers", async () => {
+  const res = await fetch(`${base}/`, { headers: { "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8", Cookie: "theme=dark" } });
+  const html = await res.text();
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-security-policy"), CSP);
+  assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.match(html, /<html lang="fr" data-theme="dark">/);
+  assert.match(html, /"version":"9\.9\.9","codename":"Essai","demo":true/);
+  assert.match(await (await fetch(`${base}/watch/abcdefgh12345678`, { headers: { Cookie: "lang=en" } })).text(), /<html lang="en">/);
+});
+
+test("the page loads nothing the policy forbids: no inline script or style, own assets only", async () => {
+  const html = await (await fetch(`${base}/`)).text();
+  const markup = html.slice(0, html.indexOf('<script type="application/json"'));
+  assert.equal(/<style|\sstyle="|\son[a-z]+="/.test(markup), false, "an inline style or handler");
+  for (const [, src] of html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)) {
+    assert.match(src as string, /^\/(assets\/|manifest\.webmanifest$)/);
+    assert.equal((await fetch(`${base}${src}`)).status, 200, src);
+  }
+  assert.equal([...html.matchAll(/<script(?![^>]*type="(?:module|application\/json)")/g)].length, 0);
+});
+
+test("assets are revalidated by ETag, fonts kept for good", async () => {
+  const first = await fetch(`${base}/assets/app.js`);
+  assert.equal(first.headers.get("cache-control"), "no-cache");
+  assert.equal((await fetch(`${base}/assets/app.js`, { headers: { "If-None-Match": first.headers.get("etag") ?? "" } })).status, 304);
+  assert.match((await fetch(`${base}/assets/fonts/space-grotesk-latin-400-normal.woff2`)).headers.get("cache-control") ?? "", /immutable/);
+  assert.equal((await fetch(`${base}/assets/../src/server.ts`)).status, 404);
+  assert.equal((await fetch(`${base}/assets/nothing.js`)).status, 404);
+});
+
+test("gives the library, and says 304 while it has not changed", async () => {
+  const res = await fetch(`${base}/api/library`);
+  const lib = (await res.json()) as Library;
+  assert.equal(lib.items.length, 22);
+  assert.equal(lib.active.length, 1);
+  assert.ok(lib.channels.some((c) => c.name === "Studio Onze"));
+  assert.ok(lib.items.every((i) => /^\/thumb\/[\w-]{16}\.svg$/.test(i.thumb.small)));
+  assert.equal((await fetch(`${base}/api/library`, { headers: { "If-None-Match": res.headers.get("etag") ?? "" } })).status, 304);
+});
+
+test("remembers a position per person, and shelves the video to resume", async () => {
+  const id = await titled("Peut-on");
+  assert.equal((await post(`/api/progress/${id}`, { position: 12, duration: 30 }, { ...own(), "X-Forwarded-Email": "A@example.org" })).status, 204);
+  assert.deepEqual((await library({ "X-Forwarded-Email": "a@example.org" })).resume, [id]);
+  assert.deepEqual((await library({ "X-Forwarded-Email": "b@example.org" })).resume, []);
+  assert.equal((await post(`/api/progress/${id}`, { position: 29.5, duration: 30 }, { ...own(), "X-Forwarded-Email": "a@example.org" })).status, 204);
+  const mine = await library({ "X-Forwarded-Email": "a@example.org" });
+  assert.deepEqual(mine.resume, []);
+  assert.equal(mine.items.find((i) => i.id === id)?.progress?.watched, true);
+  assert.equal((await post(`/api/watched/${id}`, { watched: false }, { ...own(), "X-Forwarded-Email": "a@example.org" })).status, 204);
+  assert.ok((await library({ "X-Forwarded-Email": "a@example.org" })).unwatched.includes(id));
+});
+
+test("refuses a change that does not come from its own page", async () => {
+  const id = await titled("Peut-on");
+  assert.equal((await post(`/api/progress/${id}`, { position: 1, duration: 30 }, { Origin: "https://evil.example", "Content-Type": "application/json" })).status, 403);
+  assert.equal((await post(`/api/progress/${id}`, { position: 1, duration: 30 }, { "Content-Type": "application/json" })).status, 403);
+  assert.equal((await post(`/api/progress/${id}`, { position: 1, duration: 30 }, { ...own(), "Sec-Fetch-Site": "same-site" })).status, 403);
+  // A form cannot send JSON across sites; anything else than JSON is refused outright.
+  assert.equal((await fetch(`${base}/api/add`, { method: "POST", headers: { Origin: base, "Content-Type": "text/plain" }, body: "{}" })).status, 415);
+  assert.equal((await post("/api/add", { url: "x".repeat(20_000) })).status, 413);
+});
+
+test("pipes the file with its ranges, and offers it as a download", async () => {
+  const id = await titled("La rue");
+  const whole = await fetch(`${base}/media/${id}`, { method: "HEAD" });
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get("content-type"), "video/mp4");
+  const size = Number(whole.headers.get("content-length"));
+  assert.ok(size > 10_000);
+  const part = await fetch(`${base}/media/${id}`, { headers: { Range: "bytes=100-199" } });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get("content-range"), `bytes 100-199/${size}`);
+  assert.equal((await part.arrayBuffer()).byteLength, 100);
+  assert.equal((await fetch(`${base}/media/${id}`, { headers: { Range: `bytes=${size}-` } })).status, 416);
+  const download = await fetch(`${base}/media/${id}?download=1`, { method: "HEAD" });
+  assert.match(download.headers.get("content-disposition") ?? "", /^attachment; filename\*=UTF-8''La%20rue/);
+  assert.equal((await fetch(`${base}/media/aaaaaaaaaaaaaaaa`)).status, 404);
+});
+
+test("describes a video to the player: its subtitles and what comes next", async () => {
+  const id = await titled("La rue");
+  const watch = (await (await fetch(`${base}/api/watch/${id}`)).json()) as { item: { title: string }; tracks: { lang: string; src: string }[]; next: { title: string }[] };
+  assert.deepEqual(watch.tracks, [{ lang: "fr", src: `/subs/${id}/fr.vtt` }, { lang: "en", src: `/subs/${id}/en.vtt` }]);
+  assert.match(watch.next[0]?.title ?? "", /^Exposer pour/);
+  const vtt = await fetch(`${base}/subs/${id}/fr.vtt`);
+  assert.equal(vtt.headers.get("content-type"), "text/vtt; charset=utf-8");
+  assert.match(await vtt.text(), /^WEBVTT/);
+  assert.equal((await fetch(`${base}/subs/${id}/de.vtt`)).status, 404);
+  // A failed download and one in flight cannot be watched.
+  assert.equal((await fetch(`${base}/api/watch/${await titled("Une étagère")}`)).status, 404);
+  assert.equal((await fetch(`${base}/api/watch/${await titled("Remonter")}`)).status, 404);
+});
+
+test("adds a link, refuses what is not one, and lists it once MeTube has it", async () => {
+  assert.equal((await post("/api/add", { url: "javascript:alert(1)" })).status, 400);
+  assert.equal((await post("/api/add", { url: "https://user:pw@example.org/v" })).status, 400);
+  assert.equal((await post("/api/add", { url: "https://example.org/v/new", audio: true })).status, 204);
+  const added = (await library()).items.find((i) => i.source === "https://example.org/v/new");
+  assert.equal(added?.state, "active");
+  assert.equal(added?.audio, true);
+  clock += 60_000;
+  assert.equal((await library()).items.find((i) => i.source === "https://example.org/v/new")?.state, "done");
+});
+
+test("deletes after looking the download up again, and forgets its position", async () => {
+  const id = await titled("Session Onze — trio");
+  await post(`/api/progress/${id}`, { position: 10, duration: 30 });
+  const res = await post(`/api/delete/${id}`, {});
+  assert.deepEqual(await res.json(), { fileGone: true });
+  const lib = await library();
+  assert.equal(lib.items.some((i) => i.id === id), false);
+  assert.equal((await post(`/api/delete/${id}`, {})).status, 404);
+  assert.equal((await fetch(`${base}/media/${id}`)).status, 404);
+});
+
+test("keeps the theme and the language in cookies the server reads", async () => {
+  const res = await post("/api/prefs", { theme: "dark", lang: "fr" });
+  assert.equal(res.status, 204);
+  const cookies = res.headers.getSetCookie();
+  assert.match(cookies[0] ?? "", /^theme=dark; Path=\/; Max-Age=34560000; SameSite=Lax; HttpOnly$/);
+  assert.match(cookies[1] ?? "", /^lang=fr;/);
+  const reset = await post("/api/prefs", { theme: "system", lang: "xx" }, { ...own(), "X-Forwarded-Proto": "https" });
+  assert.deepEqual(reset.headers.getSetCookie(), ["theme=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly; Secure"]);
+});
+
+test("answers the small things: health, a drawn cover, the manifest, an unknown path", async () => {
+  assert.equal(await (await fetch(`${base}/healthz`)).text(), "ok\n");
+  const cover = await fetch(`${base}/thumb/abcdefgh12345678.svg`);
+  assert.equal(cover.headers.get("content-type"), "image/svg+xml");
+  assert.match(await cover.text(), /^<svg /);
+  assert.equal((await fetch(`${base}/manifest.webmanifest`)).headers.get("content-type"), "application/manifest+json");
+  assert.equal((await fetch(`${base}/apple-touch-icon.png`)).status, 200);
+  assert.equal((await fetch(`${base}/nothing`)).status, 404);
+  assert.equal((await fetch(`${base}/api/library`, { method: "DELETE", headers: { Origin: base } })).status, 405);
+});
+
+test("when MeTube stops answering, the last list stays and the answer says so", async () => {
+  let down = false;
+  const demo = createDemo({ now: () => clock });
+  const store = await openStore(null);
+  const config = readConfig({ METUBE_URL: "demo", NODE_ENV: "production" });
+  const flaky = createMeTube("http://demo", config, (url, init) => (down ? Promise.reject(new TypeError("fetch failed")) : demo.fetch(url, init)));
+  const handle = await createApp({ config, metube: flaky, store, lookup: createChannelLookup(store, fetch, false), thumbs: () => null, version: "9.9.9", codename: "", publicDir: join(root, "public"), now: () => clock });
+  const other = createServer((req, res) => void handle(req, res));
+  await new Promise<void>((resolve) => other.listen(0, "127.0.0.1", resolve));
+  const at = `http://127.0.0.1:${(other.address() as AddressInfo).port}`;
+  try {
+    const before = (await (await fetch(`${at}/api/library`)).json()) as Library & { metube: { ok: boolean; kind?: string } };
+    assert.equal(before.metube.ok, true);
+    down = true;
+    clock += 5_000;
+    const during = (await (await fetch(`${at}/api/library`)).json()) as typeof before;
+    assert.deepEqual([during.metube.ok, during.metube.kind, during.items.length], [false, "network", before.items.length]);
+    // A change, on the other hand, fails out loud.
+    const res = await fetch(`${at}/api/add`, { method: "POST", headers: { Origin: at, "Content-Type": "application/json" }, body: JSON.stringify({ url: "https://example.org/v" }) });
+    assert.deepEqual([res.status, ((await res.json()) as { error: string }).error], [502, "network"]);
+  } finally {
+    other.close();
+  }
+});

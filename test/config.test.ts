@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { ConfigError, readConfig } from "../src/config.ts";
+
+test("reads a plain configuration, with its defaults", () => {
+  const c = readConfig({ METUBE_URL: "http://metube:8081/" });
+  assert.equal(c.metubeUrl, "http://metube:8081");
+  assert.equal(c.port, 4320);
+  assert.deepEqual(c.subtitleLangs, ["fr", "en"]);
+  assert.equal(c.channelLookup, true);
+  assert.equal(c.demo, false);
+  assert.deepEqual(c.profileHeaders, []);
+});
+
+test("demo mode contacts nothing", () => {
+  const c = readConfig({ METUBE_URL: "demo" });
+  assert.equal(c.demo, true);
+  assert.equal(c.channelLookup, false);
+});
+
+test("says every problem at once, and never starts on one", () => {
+  assert.throws(
+    () => readConfig({ METUBE_URL: "ftp://x", PORT: "0", CF_ACCESS_CLIENT_ID: "id", SUBTITLE_LANGS: "fr,../x", CHANNEL_LOOKUP: "maybe", PROFILE_HEADERS: "x forwarded", METUBE_PUBLIC_URL: "metube" }),
+    (error) => error instanceof ConfigError && error.problems.length === 7,
+  );
+  assert.throws(() => readConfig({}), /METUBE_URL is missing/);
+  assert.throws(() => readConfig({ METUBE_URL: "https://user:pw@metube.example.org" }), /credentials/);
+});
+
+test("lower-cases the header names, and keeps a language as yt-dlp writes it", () => {
+  const c = readConfig({ METUBE_URL: "demo", PROFILE_HEADERS: "Cf-Access-Authenticated-User-Email, X-Forwarded-Email", SUBTITLE_LANGS: "fr, pt-BR" });
+  assert.deepEqual(c.profileHeaders, ["cf-access-authenticated-user-email", "x-forwarded-email"]);
+  assert.deepEqual(c.subtitleLangs, ["fr", "pt-BR"]);
+});

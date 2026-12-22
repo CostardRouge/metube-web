@@ -1,0 +1,46 @@
+name: CI
+
+# The gate of CLAUDE.md, on every pull request and on main: lint, types,
+# tests, and the image built and started once (C15).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, types & tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  image:
+    name: Image builds and answers
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t metube-web:ci .
+      - name: The demo library answers
+        run: |
+          docker run -d --name web -e METUBE_URL=demo -p 4320:4320 metube-web:ci
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            curl -fsS http://127.0.0.1:4320/healthz && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4320/api/library | grep -q '"spotlight"'
+          docker logs web

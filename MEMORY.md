@@ -1,0 +1,59 @@
+# Project memory — decisions, reasons, traps
+
+Long-term memory of this repo, read at the start of **every** agent session (imported by `CLAUDE.md`). It holds what the code and `git log` cannot tell you: the choices made and their reasons, what was tried and rejected, the traps that cost time, how the maintainer likes to work.
+
+This file is the **always-loaded index**. The detail lives in `docs/memory/<topic>.md`, one file per area, loaded **on demand**: read the topic file(s) matching the area you are about to touch **before** acting (table at the bottom). Do not `@import` them into `CLAUDE.md` — the split exists to keep the per-session prompt small.
+
+## How to maintain (mandatory — CLAUDE.md rule 2)
+
+- **When**: at the end of every task, before its commit, in the same commit. Writing is the **default**; only skip if there is truly nothing a future agent could use, and say so explicitly in the final message.
+- **What**: a design/product decision, a non-obvious technical choice, an explicit rejection ("the maintainer did not want X because Y"), a trap (browser, tooling, framework, hosting) and its remedy, a working preference. Not implementation detail readable in the diff, not what `git log` already says, not history — once a fix is committed, keep only the rule it taught.
+- **Where**: the matching `docs/memory/<topic>.md`; a new file only when no topic fits (kebab-case name, add it to the table below with a "read when"). Cross-cutting rules, working style, decisions-at-a-glance and open items stay in this index.
+- **How**: search first and **update** the existing entry rather than adding a near-duplicate; delete what became false. One entry = one short paragraph: *decision → why → how to apply*, dated `YYYY-MM-DD` on first write and on each revision. Say the same thing **once** — cross-reference other files by name instead of repeating.
+- **Language**: **English**, dense, factual. No session narration. No test counts (they rot).
+- Budget: keep this index under ~200 lines and each topic file under ~150; if one outgrows that, split it.
+
+## Working with Steeve Pommier
+
+- 2026-12-22 — The project was asked for in one sentence («do a web project like the app we did for the metube for tv, make something nice, you can use my second brain to know more about what I expect»): the second brain's `COMMON-PROJECT-SPEC.md` and the sister repos (`sesame`, `metube-extension`, `metube-tv`) were the brief. **How to apply**: for a choice he did not make, take what the portfolio already does (Papier, no build, the spec's contracts) rather than asking; lay out what was assumed in the final message, where he corrects in few words.
+- 2026-12-22 — He wants results he can look at: a running demo and screenshots at phone and desktop width, not a walkthrough. `npm run demo` exists for that.
+- The portfolio's habits hold here too: work reaches `main` through pull requests once the repository has a remote; commit bodies explain the why and end with what was actually observed; verification is empirical, never asserted.
+
+## Direction in five lines
+
+- A place to **watch** what MeTube downloaded, in any browser: MeTube's own page is for downloading, this one is for the sofa, the desk and the phone.
+- It mirrors MeTube TV (rows by channel, resume, delete once watched) and adds what a browser has and a TV has not: search, a keyboard, pasting a link, the same position on every device.
+- Small on purpose: one process without dependencies, one data file, nothing in the background.
+- It stands behind MeTube's own gate and adds no account of its own.
+- MeTube stays the source of truth: nothing is cached but positions and channel names.
+
+## Decisions at a glance (details in the topic files)
+
+- A server, not a static page: MeTube sits behind a gate a page from another origin cannot pass, so the server reads MeTube's API and pipes its files → `architecture.md`.
+- No runtime dependency; Node runs the `.ts` sources; the pages are unbuilt ES modules → `architecture.md`.
+- A download is named by an opaque id and looked up again in MeTube's list at every request; no path or URL from a browser reaches MeTube → `architecture.md`.
+- Positions live on the server, per person when the gate names one (`PROFILE_HEADERS`), so a video resumes on another device → `architecture.md`.
+- The page polls (2 s while something downloads, 15 s otherwise) and the server answers 304 while nothing changed; no socket → `architecture.md`.
+- The browser's own `<video controls>`, with shortcuts and the Media Session on top; no custom player → `frontend.md`.
+- The look is "Papier"; the stage is always dark; a video without a picture gets a drawn cover → `frontend.md`.
+- English and French from the start, the theme and the language in cookies the server reads → `frontend.md`.
+- A demo MeTube inside the process (`METUBE_URL=demo`) serves the screenshots, the tests and anyone who wants to try → `testing.md`.
+- It deploys as an image beside MeTube, behind the same gates, with no published port → `deployment.md`.
+
+## Open items (dated; remove when done)
+
+- 2026-12-22 — **The repository is local only**: no remote, never pushed. Creating `costardrouge/metube-web`, its visibility (the two sister MeTube repos differ: the extension is public, `metube-tv` has no remote either) and then `bin/registry-setup.sh metube-web` in `second-brain` are his.
+- 2026-12-22 — **Never run against the real MeTube**: it is behind Sésame, which a session cannot pass. Verified against the demo and a stand-in server only. First thing to check once deployed: `/history`'s real shape (timestamps, `download_type`), a file with accents in its name, a 2 GB file seeking, a deleted file with `DELETE_FILE_ON_TRASHCAN`.
+- 2026-12-22 — **The image was never built**: Docker was not running on the Mac that day. `ci.yml`'s `image` job builds it and asks `/healthz`; until a first green run, the Dockerfile is unproven.
+- 2026-12-22 — **Looked at in Chromium only** (the desktop app's browser pane, desktop and 375 px, both tones, both languages). Safari and iOS — AirPlay, the home-screen icon, picture in picture — are untried.
+- 2026-12-22 — **The name and the codenames are his to confirm**: "MeTube Web" is the working name; the codenames are words of the projection booth, French, alphabetical (0.1.0 Amorce).
+- 2026-12-22 — Not built, each its own commit when asked: screenshots in the README and a GitHub Pages showcase from the demo; an offline shell (service worker); MeTube TV reading and writing its positions here, so the TV and the browsers share them; choosing quality and format when adding; a playlist view.
+
+## Topic files — read before touching the area
+
+| File | Read when you touch… |
+| --- | --- |
+| `docs/memory/architecture.md` | the server, MeTube's API, ids, positions, the store, the demo |
+| `docs/memory/frontend.md` | a page, the stylesheet, a script, the player, the design system, the strings |
+| `docs/memory/deployment.md` | the Dockerfile, the compose example, the image workflow, the home lab, the gates |
+| `docs/memory/testing.md` | tests, CI, deciding a change is done, looking at a page |

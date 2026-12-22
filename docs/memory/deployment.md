@@ -1,0 +1,19 @@
+# Deployment
+
+Read before touching the Dockerfile, the compose example, the image workflow or anything about the home lab.
+
+## State on 2026-12-22: nothing is deployed, and the repository has no remote
+
+The steps below are the plan, not a record. The home lab's own files live in the `homelab` repository, which no session of this repo edits (its rule: nothing that arrives through git runs on a machine without the owner applying it).
+
+## The image (2026-12-22)
+
+`mirror.gcr.io/library/node:26.14.0-slim`, an exact tag whose major follows `.nvmrc` (C14); no `npm ci`, because the server has no dependency — the image is the sources, `public/`, the demo clip, `package.json` and `CHANGELOG.md` (the version and its codename are read from those two at boot, which is why `.dockerignore` lets that one Markdown file through). It runs as `node`, read-only, with `/data` as its only writable place. `docker-build.yml` is Sésame's: a push to `main` publishes `ghcr.io/costardrouge/metube-web` (`main`, `latest`, the short sha), and calls Watchtower when `DEPLOY_WEBHOOK_URL` is set.
+
+## Behind MeTube's gate, never beside it (2026-12-22)
+
+**Decision**: the container publishes no port and the pages have no sign-in of their own. In the home lab it joins the `apps` stack's network next to `metube`, with `METUBE_URL=http://metube:8081`, and Traefik routes two names to it exactly as it does for MeTube: a public one through the Cloudflare tunnel, guarded by a Cloudflare Access application whose policy reads Sésame's `groups`, and a `*.lan` one behind oauth2-proxy and Sésame. **Why**: anyone who reaches these pages can watch, add and delete what MeTube holds — the same power as MeTube's own page, so the same lock. **How to apply**: in Sésame it is an app of its own (gated outside, a client on the LAN — `homelab`'s `docs/lan-sso.md` and `docs/cloudflare-access.md` have MeTube's own recipe to copy), or it shares MeTube's if the same people use both. `PROFILE_HEADERS=cf-access-authenticated-user-email,x-forwarded-email` gives each person their positions; the first is Access's header, the second oauth2-proxy's (with `--set-xauthrequest` or `--pass-user-headers`).
+
+## Data and its backup (C18)
+
+`/data/state.json`, in a named volume. Losing it loses where each video stopped and the channel names (asked again within a minute); the videos are MeTube's. The home lab's backup takes the Docker volumes; nothing here needs a dump or a restore script.

@@ -1,0 +1,66 @@
+name: Build & Push Docker Image
+
+# A push to main publishes ghcr.io/costardrouge/metube-web; Watchtower on the
+# home lab re-pulls it when DEPLOY_WEBHOOK_URL is set (docs/memory/deployment.md).
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # Optional: the Watchtower HTTP API for an instant redeploy. Unset, the
+      # image still publishes and Watchtower's own poll deploys it. Only
+      # WHETHER it is set lives here, for the last step's `if`: the address and
+      # its token are given to that step alone, not to every action of the job
+      # (audit 2026-11-16, SEC-17).
+      HAS_DEPLOY_WEBHOOK: ${{ secrets.DEPLOY_WEBHOOK_URL != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=main
+            type=raw,value=latest
+            type=sha,format=short
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Trigger redeploy (Watchtower HTTP API)
+        if: env.HAS_DEPLOY_WEBHOOK == 'true'
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          DEPLOY_WEBHOOK_TOKEN: ${{ secrets.DEPLOY_WEBHOOK_TOKEN }}
+        # A 524 is Cloudflare's 100 s cut while Watchtower still pulls: the
+        # update carries on, so warn rather than fail (Winnow's lesson).
+        run: |
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+              -H "Authorization: Bearer ${DEPLOY_WEBHOOK_TOKEN}" "${DEPLOY_WEBHOOK_URL}") || code=000
+            case "$code" in
+              2??) echo "Watchtower updated (HTTP $code)."; exit 0 ;;
+              524) echo "::warning::Watchtower took over 100 s (HTTP 524); the update carries on."; exit 0 ;;
+              000|502|503|504) echo "Attempt $attempt: HTTP $code, retrying in 5 s…"; sleep 5 ;;
+              *) echo "::error::Watchtower answered HTTP $code."; exit 1 ;;
+            esac
+          done
+          echo "::error::Watchtower unreachable after 3 attempts."
+          exit 1

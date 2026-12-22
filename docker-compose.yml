@@ -1,0 +1,20 @@
+# MeTube Web beside a MeTube, as an example: the home lab's own stack lives in
+# the homelab repository. Nothing is published to the host here on purpose —
+# the pages have no sign-in of their own, so they go behind the same gate as
+# MeTube (README, "Deploying").
+services:
+  metube-web:
+    image: ghcr.io/costardrouge/metube-web:latest
+    restart: unless-stopped
+    environment:
+      METUBE_URL: http://metube:8081
+      PROFILE_HEADERS: cf-access-authenticated-user-email,x-forwarded-email
+    volumes:
+      - metube-web-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+
+volumes:
+  metube-web-data:

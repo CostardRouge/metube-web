@@ -1,0 +1,52 @@
+# Dependabot, the portfolio's shape (COMMON-PROJECT-SPEC.md, C20): monthly,
+# after a cooldown; one pull request for every minor and patch; a major on its
+# own. Security updates skip the schedule. No auto-merge. The server has no
+# dependency: the npm block only ever raises the tooling.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    open-pull-requests-limit: 3
+    groups:
+      tooling:
+        patterns: ['@biomejs/*', 'typescript']
+        update-types: [minor, patch]
+      minor-and-patch:
+        update-types: [minor, patch]
+      security:
+        applies-to: security-updates
+        patterns: ['*']
+    ignore:
+      # Node's types follow .nvmrc's major (C14).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # Playwright is pinned exactly: its version is the browser build CI installs.
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: 'library/node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'mirror.gcr.io/library/node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major']

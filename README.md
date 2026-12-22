@@ -1,0 +1,127 @@
+# MeTube Web
+
+A watching room for a self-hosted [MeTube](https://github.com/alexta69/metube), in the browser:
+what MeTube downloaded, by channel, ready to play, with what to resume and what is still
+downloading. Stop a video on the laptop, pick it up on the phone, delete it once watched.
+
+MeTube's own page is made for downloading. This one is made for watching. It is the third of a
+small family, with [MeTube Sender](https://github.com/CostardRouge/metube-extension) (a Chrome
+extension that sends videos to MeTube) and MeTube TV (an Android TV app, which this one mirrors).
+
+![The library: a spotlight on the video to resume, then one row per channel](docs/screenshots/library.jpg)
+
+| The player, always in the dark | On a phone, in French |
+| --- | --- |
+| ![The player with what comes next](docs/screenshots/player.jpg) | ![The library at phone width](docs/screenshots/phone.jpg) |
+
+The screenshots show the demo library: made-up titles and channels, drawn covers.
+
+## What it does
+
+- **The library** opens on the video you left unfinished last. Below, a row to resume, a row for
+  what is downloading (progress, speed and time left, live), then one row per channel. Lists for
+  each channel, for what was never started, and a search by title or channel.
+- **The player** resumes where the video stopped, on whichever device it is opened. Subtitles when
+  MeTube has them, speed, picture in picture, full screen, AirPlay where the browser offers it, and
+  the system's media keys.
+- **At the end of a video**: keep it, watch it again, delete it from MeTube, or play the next one.
+  *Keep* has the focus, so Enter never deletes by accident.
+- **Add** a video or a playlist by pasting its link. `/?add=<link>` opens the same sheet, for a
+  share sheet or a shortcut.
+- On each video: mark as watched or unwatched, download the file, open the original page, delete.
+- English and French, light and dark, everything reachable from the keyboard, installable on a
+  phone's home screen.
+
+## Try it
+
+Node 22.18 or newer (`.nvmrc` says 26). Nothing to install to run it: the server has no dependency.
+
+```bash
+npm run demo
+```
+
+Then open http://localhost:4320. The demo is a made-up library served by the process itself:
+nothing is contacted, and one video is downloading when it starts.
+
+Against a real MeTube:
+
+```bash
+METUBE_URL=http://localhost:8081 npm start
+```
+
+## Keyboard
+
+| Key | Does |
+| --- | --- |
+| `/` | Search |
+| `A` | Add a video |
+| `←` `→` `↑` `↓` | Move between the videos; in the player, seek 5 s and change the volume |
+| `Space` or `K` | Play or pause |
+| `J` `L` | Back or forward 10 seconds |
+| `0`–`9` | Jump to a tenth of the video |
+| `F` `M` `C` `P` | Full screen, mute, subtitles, picture in picture |
+| `<` `>` | Slower or faster |
+| `N` | Next video |
+| `Esc` | Back to the library |
+| `?` | This list, in the page |
+
+## Settings
+
+Every variable is read once, at boot, and a wrong one stops the server with the list of what is
+wrong. `.env.dist` has them all.
+
+| Variable | Default | What it is |
+| --- | --- | --- |
+| `METUBE_URL` | required | MeTube's address as the server reaches it, or `demo` |
+| `METUBE_PUBLIC_URL` | none | MeTube's own page, for the menu's *Open MeTube* |
+| `METUBE_USERNAME`, `METUBE_PASSWORD` | none | Basic auth, when MeTube asks for it |
+| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | none | A Cloudflare Access service token, when MeTube is reached through Access |
+| `DATA_DIR` | `data` (`/data` in the image) | Where positions and channel names are kept |
+| `SUBTITLE_LANGS` | `fr,en` | Subtitle languages looked for beside a video, as yt-dlp names them |
+| `CHANNEL_LOOKUP` | `on` | `off` stops asking YouTube for channel names |
+| `PROFILE_HEADERS` | none | Headers naming the signed-in person, so each has their own positions |
+| `PORT` | `4320` | |
+
+For subtitles, MeTube must write them: see `YTDL_OPTIONS` in
+[MeTube Sender's README](https://github.com/CostardRouge/metube-extension#readme). MeTube only
+erases a file on delete with `DELETE_FILE_ON_TRASHCAN=ask` (or `true`); otherwise the page says
+the server kept it.
+
+## Deploying
+
+It ships as an image, `ghcr.io/costardrouge/metube-web`. `docker-compose.yml` is an example
+beside a MeTube.
+
+**The pages have no sign-in of their own.** Whoever reaches them can watch, add and delete what
+MeTube holds, so put them behind the same gate as MeTube itself (a reverse proxy with
+authentication, Cloudflare Access, oauth2-proxy) and publish no port. When that gate writes the
+person's email in a header, name the header in `PROFILE_HEADERS` and each person keeps their own
+positions; leave it empty when the port is reachable without the gate, because anyone could then
+write that header.
+
+## What it talks to
+
+- **Your MeTube**: `GET /version`, `GET /history`, `POST /add`, `POST /delete`, and the files under
+  `/download/` and `/audio_download/`, which the server pipes to the browser with their ranges.
+  A redirect is never followed: it means a sign-in page is in the way, and the page says so.
+- **YouTube**, twice, and only for YouTube videos: thumbnails are loaded by the browser from
+  `i.ytimg.com`, and the server asks `youtube.com/oembed` for each video's channel name, once
+  (`CHANNEL_LOOKUP=off` to stop).
+- Nothing else: no analytics, no fonts or scripts from elsewhere, no account.
+
+## Development
+
+```bash
+npm install        # TypeScript, Biome and Node's types: tools only
+npm run check      # lint, types, tests: the gate CI runs
+npm run demo       # then look at it
+```
+
+Node runs the TypeScript sources directly, and the pages are plain ES modules in `public/`: there
+is no build step. `CLAUDE.md` holds the rules an agent follows here, `MEMORY.md` and
+`docs/memory/` the decisions and their reasons.
+
+## License
+
+MIT. Not affiliated with MeTube or YouTube. The fonts (Instrument Serif, Space Grotesk, JetBrains
+Mono) are under the SIL Open Font License, in `public/fonts/OFL.txt`.

@@ -1,0 +1,33 @@
+# Changelog
+
+What each release of MeTube Web brings to the people who use it, newest first.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
+the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Each release carries a codename: a word of the projection booth, in French,
+in alphabetical order.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-22 — Amorce
+
+The first version: a watching room for a self-hosted MeTube, in the browser.
+
+### Added
+
+- The library: what MeTube downloaded, by channel, with what to resume, what
+  is downloading (speed and time left, live) and what was never started. The
+  page opens on the video left unfinished last.
+- Search by title or channel, lists per channel, and the channels sorted by
+  date, name or number of videos.
+- The player: resumes where the video stopped, on whichever device it is
+  opened; subtitles when MeTube has them; speed, picture in picture, full
+  screen, the system's media keys, and a keyboard shortcut for each.
+- At the end of a video: keep it, watch it again, delete it from MeTube, or
+  play the next one.
+- Add a video or a playlist by pasting its link; `/?add=<link>` opens the same
+  sheet from a share sheet or a shortcut.
+- Mark as watched or unwatched, download the file, open the original page,
+  delete after a confirmation.
+- English and French, light and dark, the whole page reachable from the
+  keyboard, installable on a phone's home screen.
+- A demo library (`METUBE_URL=demo`) to try it without a MeTube.
