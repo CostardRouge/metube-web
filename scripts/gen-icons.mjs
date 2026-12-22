@@ -24,6 +24,6 @@ const outputs = [
 
 for (const [source, name, size, opaque] of outputs) {
   const image = sharp(await readFile(join(dir, source)), { density: 300 }).resize(size, size);
-  await (opaque ? image.flatten({ background: "#1b1813" }).removeAlpha() : image).png().toFile(join(dir, name));
+  await (opaque ? image.flatten({ background: "#0e3f73" }).removeAlpha() : image).png().toFile(join(dir, name));
   console.log(`${name} ${size}×${size}`);
 }

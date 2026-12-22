@@ -18,7 +18,6 @@ test("shelves what to resume (last played first), what downloads, what was never
   assert.deepEqual(title(lib, lib.resume), ["Video 3", "Video 2"]);
   assert.deepEqual(title(lib, lib.active), ["Video 9"]);
   assert.deepEqual(title(lib, lib.unwatched), ["Video 4", "Elsewhere"]);
-  assert.equal(title(lib, [lib.spotlight as string])[0], "Video 3");
 });
 
 test("groups finished and failed downloads by channel, newest first, the unnamed channel last", () => {
@@ -28,17 +27,12 @@ test("groups finished and failed downloads by channel, newest first, the unnamed
   assert.deepEqual(title(lib, lib.channels[1]?.ids ?? []), ["Video 2", "Video 5"]);
 });
 
-test("opens on the newest unwatched when nothing is left unfinished, and on nothing when the library is empty", () => {
-  assert.equal(title(buildLibrary(downloads, {}, names), [buildLibrary(downloads, {}, names).spotlight as string])[0], "Video 1");
-  assert.equal(buildLibrary([], {}, {}).spotlight, null);
-});
-
 test("an item carries YouTube's pictures, or a drawn cover, and a progress only once finished", () => {
   const lib = buildLibrary(downloads, { [yt(1)]: p(5, 1), [yt(9)]: p(5, 1) }, names);
   const one = lib.items.find((i) => i.title === "Video 1");
   const elsewhere = lib.items.find((i) => i.title === "Elsewhere");
   assert.equal(one?.thumb.small, "https://i.ytimg.com/vi/video000001/mqdefault.jpg");
-  assert.equal(elsewhere?.thumb.small, `/thumb/${idOf("https://videos.example.org/w/1")}.svg`);
+  assert.equal(elsewhere?.thumb.small, `/thumb/${idOf("https://videos.example.org/w/1")}.svg?v=2`);
   assert.equal(elsewhere?.channel, "videos.example.org");
   assert.equal(lib.items.find((i) => i.title === "Video 9")?.progress, null);
   assert.match(one?.id ?? "", /^[\w-]{16}$/);

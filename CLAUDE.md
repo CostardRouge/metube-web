@@ -188,7 +188,7 @@ French and in alphabetical order (0.1.0 Amorce; the next starts with B).
 - **A new environment variable lands in three places or it does not work**: the check in `src/config.ts`, the exported `Config`, and `.env.dist` (and the README's table).
 - **Every page: no inline script, no inline style** — the CSP forbids both (`src/security.ts`). Markup is built with `h()` (`public/ui.js`), a size or a position is set through the CSSOM, and a glyph comes from `icon()`, never a Unicode character.
 - **A string a page shows goes in both dictionaries** (`src/i18n.ts`), in the same commit; the scripts ask for it with `t("key")`, spelled whole so the test finds it.
-- **The look is "Papier"**, the portfolio's paper: ink is the primary action, vermilion is the mark's dot and the focus ring and nothing else (`docs/memory/frontend.md`).
+- **The look is "Cyanotype"**, this app's own, not the portfolio's "Papier": a picture is blue where it was watched and in colour where it is left to see, the yellow-green means "not there yet", the orange is the focus ring and nothing else (`docs/memory/frontend.md`).
 - **Only Node's erasable TypeScript**: no `enum`, no `namespace`, no parameter property; imports name their `.ts` (the compiler enforces it with `erasableSyntaxOnly`).
 - **The demo library is made up and stays so**: invented titles and channels, drawn covers, one generated clip. Never a real video, thumbnail or channel in the repository or in a screenshot.
 

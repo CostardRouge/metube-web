@@ -1,13 +1,14 @@
 // A cover drawn for a download that has no picture of its own (anything that
-// is not YouTube, and the whole demo library): a small poster in the paper's
-// tints, the same for the same id every time. Pure.
+// is not YouTube, and the whole demo library): a small poster in full colour,
+// since watching is what turns a picture blue. The same for the same id every
+// time; a change to the drawing takes a new ?v= in library.ts. Pure.
 
 import { createHash } from "node:crypto";
 
-const TINTS = ["#efe0bb", "#dce5d1", "#d2e4e1", "#d8dfe7", "#e7d8e1", "#eed9d1"];
-const DEEP = ["#c8a34a", "#7d9a78", "#5f9a95", "#7187a3", "#9a6f8c", "#c0796a"];
-const INK = "#1b1813";
-const PAPER = "#f4f0e7";
+const TINTS = ["#f4b92f", "#1f7f63", "#e8573a", "#f0a3bd", "#5b3f9e", "#f1e3c4"];
+const DEEP = ["#d8432b", "#f3c94b", "#5a1f4a", "#c3264f", "#f58a5b", "#17806f"];
+const INK = "#1c1426";
+const PAPER = "#fff8e8";
 
 /** Deterministic numbers in [0, 1) from an id. */
 function dice(id: string): () => number {

@@ -1,15 +1,17 @@
 // The page: one shell, two views (the library, the stage), the address bar as
 // the only state that travels. It reads the library again every few seconds —
-// faster while something downloads — and only redraws when it changed.
+// faster while something downloads — and only redraws when it changed. The
+// player is the page's, not a view's: a video goes on in a corner of the library.
 
 import { api } from "./api.js";
-import { addSheet, itemActions, renderMain, renderRail, shortcutsSheet, walkCards } from "./library.js";
-import { mountPlayer } from "./player.js";
+import { addSheet, focusCard, itemActions, renderMain, renderRail, shortcutsSheet, walkCards } from "./library.js";
+import { createPlayer } from "./player.js";
 import { boot, closeMenu, h, icon, mark, openMenu, problem, t, toast } from "./ui.js";
 
 const app = document.getElementById("app");
 const state = { library: null, etag: null, filter: { kind: "all" }, query: "", sort: ["recent", "name", "count"].includes(localStorage.getItem("sort")) ? localStorage.getItem("sort") : "recent" };
-let view = null; // { kind: "library", rail, main, search } | { kind: "stage", id, leave }
+let view = null; // { kind: "library", rail, main, search } | { kind: "stage", id }
+let last = { path: "/", y: 0 }; // where the library was when a video was opened
 let timer = null;
 
 function readAddress() {
@@ -29,9 +31,28 @@ function go(path, { replace = false } = {}) {
   route();
 }
 
+const player = createPlayer({
+  go,
+  home: () => go(last.path),
+  back: () => last.path,
+  item: (id) => state.library?.items.find((i) => i.id === id) ?? null,
+  refresh: () => refresh(true),
+  draw,
+  remove: (item) => actions.remove(item),
+  gone,
+});
+
+/** A video was deleted: it stops, its page gives way to the library. */
+async function gone(item) {
+  player.forget(item.id);
+  if (state.library) state.library.items = state.library.items.filter((i) => i.id !== item.id);
+  if (view?.kind === "stage" && view.id === item.id) go(last.path);
+  await refresh(true);
+}
+
 const actions = itemActions({
-  open: (item, { restart = false } = {}) => (restart ? api.progress(item.id, { position: 0, duration: item.progress?.duration ?? 0 }).then(() => go(`/watch/${item.id}`), () => go(`/watch/${item.id}`)) : go(`/watch/${item.id}`)),
-  after: () => refresh(true),
+  open: (item, { restart = false } = {}) => (restart && !player.restart(item.id) ? api.progress(item.id, { position: 0, duration: item.progress?.duration ?? 0 }).then(() => go(`/watch/${item.id}`), () => go(`/watch/${item.id}`)) : go(`/watch/${item.id}`)),
+  after: (deleted) => (deleted ? gone(deleted) : refresh(true)),
 });
 actions.add = async (prefill) => {
   if (await addSheet(prefill)) {
@@ -83,6 +104,7 @@ function mountLibrary() {
     if (state.query) url.searchParams.set("q", state.query);
     else url.searchParams.delete("q");
     history.replaceState(null, "", url);
+    view.path = url.pathname + url.search;
     draw();
   });
   const rail = h("nav", { class: "rail", "aria-label": t("library") });
@@ -92,7 +114,7 @@ function mountLibrary() {
       "header",
       { class: "top" },
       h("a", { class: "brand", href: "/", "data-link": true, "aria-label": "MeTube" }, mark(), h("b", {}, "MeTube"), boot.demo ? h("small", {}, t("demo")) : null),
-      h("label", { class: "search" }, icon("search", 17), input, h("kbd", {}, "/")),
+      h("label", { class: "search" }, icon("search", 20), input, h("kbd", {}, "/")),
       h(
         "div",
         { class: "top-end" },
@@ -103,7 +125,7 @@ function mountLibrary() {
     h("div", { class: "layout" }, rail, main),
   );
   view = { kind: "library", rail, main, search: input };
-  if (!state.library) main.replaceChildren(h("div", { class: "spot skeleton" }), h("div", { class: "grid" }, Array.from({ length: 8 }, () => h("div", { class: "thumb skeleton" }))));
+  if (!state.library) main.replaceChildren(h("div", { class: "wall" }, Array.from({ length: 9 }, (_, n) => h("div", { class: n ? "card" : "card lead" }, h("div", { class: "thumb skeleton" })))));
 }
 
 function draw() {
@@ -119,19 +141,28 @@ function route() {
   const address = readAddress();
   if (address.stage) {
     if (view?.kind === "stage" && view.id === address.stage) return;
-    view?.leave?.();
-    view = { kind: "stage", id: address.stage, leave: mountPlayer(app, address.stage, { go, refresh: () => refresh(true) }) };
-    window.scrollTo(0, 0);
+    // The picture that was clicked is where the video grows from.
+    const origin = app.querySelector(`[data-id="${address.stage}"] .thumb`)?.getBoundingClientRect() ?? null;
+    if (view?.kind === "library") last = { path: view.path, y: window.scrollY, id: address.stage };
+    view = { kind: "stage", id: address.stage };
+    player.mount(app, address.stage, origin);
     return;
   }
   const from = view?.kind;
-  if (from === "stage") view.leave();
+  // Before the page changes under it: the video leaves from where it was.
+  if (from === "stage") player.leave();
   state.filter = address.filter;
   state.query = address.query;
   if (from !== "library") mountLibrary();
   else if (view.search.value !== state.query) view.search.value = state.query;
+  view.path = location.pathname + location.search;
   draw();
-  if (from === "stage") refresh(true);
+  if (from === "stage") {
+    // Back where the wall was, on the video that was opened.
+    window.scrollTo(0, view.path === last.path ? last.y : 0);
+    if (last.id) focusCard(view.main, last.id);
+    refresh(true);
+  }
   if (from === "library") window.scrollTo(0, 0);
   if (address.add) {
     // "/?add=<link>": what a share sheet or a shortcut opens. The link is shown, never sent unasked.
@@ -153,6 +184,8 @@ async function refresh(now = false) {
       if (answer) {
         state.library = answer.library;
         state.etag = answer.etag;
+        // Deleted from elsewhere while it played in its corner.
+        if (player.docked() && state.library.metube.ok && !state.library.items.some((i) => i.id === player.docked())) player.forget(player.docked());
         draw();
       }
       failing = false;
@@ -195,6 +228,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "/") view.search.focus();
   else if (event.key === "a" || event.key === "A") actions.add();
   else if (event.key === "?") shortcutsSheet();
+  else if ((event.key === "k" || event.key === "K") && player.toggle()) { /* the video in its corner */ }
   else if (!walkCards(event, view.main)) return;
   event.preventDefault();
 });

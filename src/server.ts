@@ -26,6 +26,7 @@ async function main() {
     store.setChannels(demo.channels);
     store.setChannelUrls(demo.channelUrls);
     for (const [key, progress] of Object.entries(demo.progress)) store.setProgress("everyone", key, progress);
+    demo.favourites.forEach((key, n) => { store.setFavourite("everyone", key, Date.now() - n); });
   }
   const metube = createMeTube(demo ? "http://demo" : config.metubeUrl, config, demo ? demo.fetch : fetch);
   const lookup = createChannelLookup(store, fetch, config.channelLookup);

@@ -1,9 +1,12 @@
-// The library: the spotlight, the shelves, the lists, and what a card can do.
+// The library: the wall of pictures, the lists beside it, and what a card can do.
 
 import { api } from "./api.js";
-import { bytes, channelName, clock, closeMenu, confirmSheet, count, facts, h, icon, menuItem, openMenu, problem, sheet, t, toast } from "./ui.js";
+import { ago, bytes, channelName, clock, closeMenu, confirmSheet, count, h, icon, menuItem, openMenu, problem, sheet, t, toast } from "./ui.js";
 
 const SORTS = ["recent", "name", "count"];
+
+/** The video playing in its corner, and how far it is (0 to 1): its picture follows. The player writes it. */
+export const live = { id: null, at: 0 };
 
 /** The channels in the reader's order; the unnamed one stays last. */
 export function sortChannels(channels, sort) {
@@ -13,9 +16,9 @@ export function sortChannels(channels, sort) {
 }
 
 /** A picture that steps down when one is missing: the large one, the small one, the drawn cover. */
-function picture(sources) {
+function picture(sources, layer) {
   const queue = [...new Set(sources)];
-  const img = h("img", { src: queue.shift(), alt: "", loading: "lazy", decoding: "async" });
+  const img = h("img", { class: layer, src: queue.shift(), alt: "", loading: "lazy", decoding: "async" });
   img.addEventListener("error", () => {
     const next = queue.shift();
     if (next) img.src = next;
@@ -23,36 +26,45 @@ function picture(sources) {
   return img;
 }
 
-const fraction = (p) => (p && p.duration > 0 ? Math.min(1, p.position / p.duration) : 0);
-function bar(value) {
-  const node = h("span", { class: "bar" }, h("b"));
-  node.style.setProperty("--p", String(value));
+const inProgress = (item) => item.state === "done" && !!item.progress && !item.progress.watched && item.progress.position > 0;
+const isWatched = (item) => item.state === "done" && item.progress?.watched === true;
+const loading = (item) => item.state === "active" || item.state === "pending";
+
+/** How much of the picture is printed in blue: what was watched. A watched favourite goes back to full colour. */
+function printed(item) {
+  if (live.id === item.id) return live.at;
+  if (isWatched(item)) return item.favourite ? 0 : 1;
+  return inProgress(item) && item.progress.duration > 0 ? Math.min(1, item.progress.position / item.progress.duration) : 0;
+}
+
+/**
+ * The cyanotype: the picture in blue where it was watched, in colour where it
+ * is left to see; for a download, the colour arriving on unexposed paper. Two
+ * layers of the same file, the second only when it shows.
+ */
+export function thumb(item, { large = false } = {}) {
+  const sources = large ? [item.thumb.large, item.thumb.small, item.thumb.fallback] : [item.thumb.small, item.thumb.fallback];
+  const share = loading(item) ? (item.percent ?? 0) / 100 : printed(item);
+  const node = h("span", { class: "thumb" });
+  if (share > 0 || item.state !== "done" || live.id === item.id) node.append(picture(sources, "print"));
+  if (item.state !== "error") node.append(picture(sources, "colour"));
+  node.style.setProperty("--p", String(share));
+  if (loading(item)) node.append(h("strong", {}, item.percent === null ? "" : t("percent", Math.floor(item.percent))));
+  if (item.audio) node.append(h("span", { class: "badge" }, icon("music", 16), h("span", { class: "sr" }, t("audio"))));
+  if (item.favourite) node.append(h("span", { class: "badge liked" }, icon("heartOn", 17), h("span", { class: "sr" }, t("favourite"))));
   return node;
 }
 
-/** "12 MB/s · 2 min left", for a download in flight. */
-function flight(item) {
-  const parts = [];
-  if (item.speed) parts.push(t("perSecond", bytes(item.speed)));
-  if (item.eta) parts.push(t("timeLeft", clock(item.eta)));
-  return parts.join(" · ") || (item.state === "pending" ? t("waiting") : t("starting"));
-}
-
-export function thumb(item, { hint = true } = {}) {
-  const node = h("span", { class: "thumb" }, picture([item.thumb.small, item.thumb.fallback]));
-  if (item.state === "active" || item.state === "pending") {
-    node.append(h("span", { class: "shade" }, h("span", {}, h("strong", {}, item.percent === null ? "…" : t("percent", Math.floor(item.percent))), h("small", {}, flight(item)))));
-    if (item.percent !== null) node.append(bar(item.percent / 100));
-  } else if (item.state === "error") {
-    node.append(h("span", { class: "shade" }, h("span", {}, icon("alert", 26), h("small", {}, t("failed")))));
-  } else {
-    if (hint) node.append(h("span", { class: "play-hint" }, h("span", {}, icon("play", 22))));
-    if (item.progress?.watched) node.append(h("span", { class: "badge" }, icon("check", 13), t("watched")));
-    else if (item.audio) node.append(h("span", { class: "badge" }, icon("music", 13), t("audio")));
-    if (item.favourite) node.append(h("span", { class: "badge liked" }, icon("heartOn", 13), h("span", { class: "sr" }, t("favourite"))));
-    if (item.progress && !item.progress.watched && item.progress.position > 0) node.append(bar(fraction(item.progress)));
-  }
-  return node;
+/** What a card says of its video, after the channel's name. */
+export function standing(item, { resume = false } = {}) {
+  if (item.state === "error") return item.error ?? t("failed");
+  if (item.state === "pending") return t("waiting");
+  if (item.state === "active") return [item.eta ? t("readyIn", clock(item.eta)) : "", item.speed ? t("perSecond", bytes(item.speed)) : ""].filter(Boolean).join(", ") || t("starting");
+  if (live.id === item.id) return t("playing");
+  if (isWatched(item)) return t("watched");
+  if (!inProgress(item)) return ago(item.added);
+  const left = t("minutesLeft", clock(item.progress.duration - item.progress.position));
+  return resume ? `${t("resumeFrom", clock(item.progress.position))}, ${left}` : left;
 }
 
 /** What a card's ⋯ offers. `actions` are the page's: they change the library and say so. */
@@ -71,64 +83,66 @@ export function itemMenu(item, actions) {
   return items;
 }
 
-export function card(item, actions) {
-  const playable = item.state === "done";
-  const meta = item.state === "error" ? (item.error ?? t("failed")) : item.state === "done" ? [channelName(item), item.progress && !item.progress.watched && item.progress.position > 0 ? t("minutesLeft", clock(item.progress.duration - item.progress.position)) : ""].filter(Boolean).join(" · ") : channelName(item);
-  const body = [thumb(item), h("span", { class: "card-title" }, item.title), h("span", { class: "card-meta", title: item.state === "error" ? (item.error ?? "") : null }, meta)];
+function card(item, actions, lead) {
+  const says = standing(item, { resume: lead });
+  const body = [thumb(item, { large: lead }), h("span", { class: "card-title" }, item.title), h("span", { class: "card-meta" }, h("span", { class: "from" }, channelName(item)), " ", h("span", { class: "says" }, says))];
+  const kind = ["card", `is-${loading(item) ? "loading" : item.state}`, lead ? "lead" : "", live.id === item.id ? "is-live" : ""].filter(Boolean).join(" ");
   return h(
     "article",
-    { class: `card is-${item.state}`, "data-id": item.id },
-    playable ? h("a", { class: "card-link", href: `/watch/${item.id}`, "data-link": true }, body) : h("div", { class: "card-link" }, body),
+    { class: kind, "data-id": item.id },
+    item.state === "done" ? h("a", { class: "card-link", href: `/watch/${item.id}`, "data-link": true }, body) : h("div", { class: "card-link" }, body),
     h("button", { class: "btn quiet square card-more", type: "button", "aria-label": t("actionsFor", item.title), "aria-haspopup": "menu", onclick: (event) => openMenu(event.currentTarget, () => itemMenu(item, actions)) }, icon("more")),
   );
 }
 
-function spotlight(item, actions) {
-  const p = item.progress;
-  const resume = p && !p.watched && p.position > 0;
-  return h(
-    "section",
-    { class: "spot", "aria-label": t("spotlight") },
-    h(
-      "div",
-      { class: "spot-text" },
-      h("p", { class: "kicker" }, channelName(item)),
-      h("h1", {}, item.title),
-      h("p", { class: "spot-meta mono" }, facts(item)),
-      resume ? h("p", { class: "spot-resume" }, bar(fraction(p)), t("resumeAt", clock(p.position), clock(p.duration))) : null,
-      h(
-        "div",
-        { class: "spot-actions" },
-        h("a", { class: "btn primary big", href: `/watch/${item.id}`, "data-link": true }, icon("play", 20), resume ? t("resume") : p?.watched ? t("watchAgain") : t("play")),
-        h("button", { class: "btn big square", type: "button", "aria-label": t("actionsFor", item.title), "aria-haspopup": "menu", onclick: (event) => openMenu(event.currentTarget, () => itemMenu(item, actions)) }, icon("more", 20)),
-      ),
-    ),
-    h("a", { class: "spot-art", href: `/watch/${item.id}`, "data-link": true, tabindex: "-1", "aria-hidden": "true" }, picture([item.thumb.large, item.thumb.small, item.thumb.fallback])),
-  );
+// A card is built again only when its video changed: the library is read every
+// two seconds during a download, and a picture set again would blink.
+let cards = new Map();
+function cardOf(item, actions, lead, used) {
+  const key = `${item.id}:${lead}`;
+  const says = standing(item, { resume: lead });
+  // A download moves all the time: its card is kept, and only its figures change.
+  const { percent, speed, eta, ...rest } = item;
+  const stamp = JSON.stringify([loading(item) ? rest : item, says === t("playing") || loading(item) ? "" : says, live.id === item.id]);
+  let entry = cards.get(key);
+  if (entry?.stamp !== stamp) entry = { stamp, node: card(item, actions, lead) };
+  else if (loading(item)) {
+    entry.node.querySelector(".thumb").style.setProperty("--p", String((percent ?? 0) / 100));
+    entry.node.querySelector(".thumb strong").textContent = percent === null ? "" : t("percent", Math.floor(percent));
+    entry.node.querySelector(".says").textContent = says;
+  }
+  used.set(key, entry);
+  return entry.node;
 }
 
 const filterHref = (filter) => (filter.kind === "all" ? "/" : filter.kind === "channel" ? `/?c=${encodeURIComponent(filter.name)}` : `/?f=${filter.kind}`);
 
-/** The rail: the lists, then the channels in the chosen order. */
+/** The rail: the lists, then the channels in the chosen order, each with what is left to watch. */
 export function renderRail(rail, state, actions) {
   const { library, filter, sort } = state;
-  const link = (target, label, n, live = false) => {
+  const link = (target, label, n, { title = null, spent = false } = {}) => {
     const current = target.kind === filter.kind && (target.kind !== "channel" || target.name === filter.name);
-    return h("a", { href: filterHref(target), "data-link": true, "aria-current": current ? "page" : null }, live ? h("b", { class: "live" }) : null, h("span", {}, label), h("i", {}, String(n)));
+    return h("a", { href: filterHref(target), "data-link": true, "aria-current": current ? "page" : null, class: spent ? "spent" : null, title }, h("span", {}, label), n ? h("i", {}, String(n)) : null);
   };
-  const done = library.items.filter((i) => i.state === "done").length;
+  const byId = new Map(library.items.map((i) => [i.id, i]));
+  const left = (channel) => channel.ids.filter((id) => byId.get(id)?.state === "done" && !isWatched(byId.get(id))).length;
   // replaceChildren, unlike h(), prints a null: the list is filtered first.
   const entries = [
-    h("h2", {}, t("library")),
-    link({ kind: "all" }, t("all"), done),
+    link({ kind: "all" }, t("all"), library.items.filter((i) => i.state === "done").length),
     library.resume.length ? link({ kind: "resume" }, t("resumeList"), library.resume.length) : null,
     library.favourites.length ? link({ kind: "favourites" }, t("favourites"), library.favourites.length) : null,
-    library.active.length ? link({ kind: "active" }, t("downloading"), library.active.length, true) : null,
+    library.active.length ? link({ kind: "active" }, t("downloading"), library.active.length) : null,
     link({ kind: "unwatched" }, t("unwatched"), library.unwatched.length),
     h("h2", {}, t("channels"), h("button", { type: "button", title: t("sortChannels"), onclick: () => actions.sort(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length]) }, icon("sort", 14), t(`sort_${sort}`))),
-    ...sortChannels(library.channels, sort).map((c) => link({ kind: "channel", name: c.name }, c.name || t("otherChannel"), c.ids.length)),
+    ...sortChannels(library.channels, sort).map((c) => {
+      const n = left(c);
+      return link({ kind: "channel", name: c.name }, c.name || t("otherChannel"), n, { spent: n === 0, title: n ? t("toWatch", n) : null });
+    }),
   ];
+  const at = document.activeElement;
+  const focus = rail.contains(at) ? (at.getAttribute("href") ?? "sort") : null;
   rail.replaceChildren(...entries.filter(Boolean));
+  if (focus) (focus === "sort" ? rail.querySelector("h2 button") : rail.querySelector(`a[href="${CSS.escape(focus)}"]`))?.focus({ preventScroll: true });
 }
 
 const matches = (item, words) => {
@@ -136,88 +150,85 @@ const matches = (item, words) => {
   return words.every((w) => text.includes(w));
 };
 
-/** The page under the bar: rows when everything is shown, one list for a filter or a search. */
+/** The wall's order: what is started (last played first), what downloads, what was never seen (newest first), what failed. */
+const rank = (item) => (inProgress(item) || live.id === item.id ? 0 : loading(item) ? 1 : item.state === "error" ? 3 : 2);
+const forWall = (a, b) => rank(a) - rank(b) || (rank(a) === 0 ? (b.progress?.lastPlayed ?? 0) - (a.progress?.lastPlayed ?? 0) : 0) || b.added - a.added;
+
+/** The page under the bar: what is left to watch first, what was watched below, in blue. */
 export function renderMain(main, state, actions) {
-  const { library, filter, sort, query } = state;
+  const { library, filter, query } = state;
   const byId = new Map(library.items.map((i) => [i.id, i]));
-  const pick = (ids) => ids.map((id) => byId.get(id)).filter(Boolean);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const nodes = [];
+  const used = new Map();
+  const wall = (items, attrs, lead = false) => h("div", { class: "wall", ...attrs }, items.map((item, n) => cardOf(item, actions, lead && n === 0, used)));
 
   if (!library.metube.ok) nodes.push(h("p", { class: "notice", role: "alert" }, icon("alert"), h("span", {}, t("staleNotice", problem(library.metube)))));
 
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length) {
-    const found = library.items.filter((i) => matches(i, words)).sort((a, b) => b.added - a.added);
-    nodes.push(h("div", { class: "page-head" }, h("h1", {}, t("resultsFor", query.trim())), h("span", { class: "mono" }, count("videos", found.length))));
-    nodes.push(found.length ? h("div", { class: "grid" }, found.map((i) => card(i, actions))) : h("p", { class: "blank" }, t("noResults")));
-  } else if (filter.kind === "all") {
-    if (library.items.length === 0) {
-      nodes.push(h("div", { class: "blank" }, h("h1", {}, t("emptyTitle")), h("p", {}, t("emptyBody")), h("button", { class: "btn primary big", type: "button", onclick: () => actions.add() }, icon("plus"), t("addVideo"))));
-    } else {
-      const lead = byId.get(library.spotlight);
-      if (lead) nodes.push(spotlight(lead, actions));
-      const shelves = [
-        { key: "resume", title: t("resumeList"), items: pick(library.resume), href: "/?f=resume" },
-        { key: "favourites", title: t("favourites"), items: pick(library.favourites), href: "/?f=favourites" },
-        { key: "active", title: t("downloading"), items: pick(library.active), href: "/?f=active" },
-        ...sortChannels(library.channels, sort).map((c) => ({ key: `c:${c.name}`, title: c.name || t("otherChannel"), items: pick(c.ids), href: filterHref({ kind: "channel", name: c.name }) })),
-      ];
-      for (const shelf of shelves) {
-        if (shelf.items.length === 0) continue;
-        nodes.push(
-          h(
-            "section",
-            { class: "shelf", "data-shelf": shelf.key },
-            h("div", { class: "shelf-head" }, h("h2", {}, shelf.title), h("span", { class: "mono" }, count("videos", shelf.items.length)), shelf.items.length > 3 ? h("a", { href: shelf.href, "data-link": true }, t("seeAll")) : null),
-            h("div", { class: "row" }, shelf.items.map((i) => card(i, actions))),
-          ),
-        );
-      }
-    }
+  if (library.items.length === 0) {
+    nodes.push(h("div", { class: "blank" }, h("h1", {}, t("emptyTitle")), h("p", {}, t("emptyBody")), h("button", { class: "btn primary big", type: "button", onclick: () => actions.add() }, icon("plus"), t("addVideo"))));
   } else {
-    const lists = { resume: [t("resumeList"), library.resume], favourites: [t("favourites"), library.favourites], active: [t("downloading"), library.active], unwatched: [t("unwatched"), library.unwatched] };
-    const [title, ids] = filter.kind === "channel" ? [filter.name || t("otherChannel"), library.channels.find((c) => c.name === filter.name)?.ids ?? []] : lists[filter.kind];
-    const items = pick(ids);
-    nodes.push(h("div", { class: "page-head" }, h("h1", {}, title), h("span", { class: "mono" }, count("videos", items.length))));
-    nodes.push(items.length ? h("div", { class: "grid" }, items.map((i) => card(i, actions))) : h("p", { class: "blank" }, t("emptyList")));
+    const names = { all: t("all"), resume: t("resumeList"), favourites: t("favourites"), active: t("downloading"), unwatched: t("unwatched") };
+    const shown = words.length
+      ? library.items.filter((i) => matches(i, words))
+      : filter.kind === "all"
+        ? library.items
+        : filter.kind === "channel"
+          ? library.items.filter((i) => i.channel === filter.name)
+          : library[filter.kind].map((id) => byId.get(id)).filter(Boolean);
+    const title = words.length ? t("resultsFor", query.trim()) : filter.kind === "channel" ? filter.name || t("otherChannel") : names[filter.kind];
+    // The rail says which list this is; a search says it here.
+    nodes.push(h("div", { class: words.length ? "page-head" : "page-head sr" }, h("h1", {}, title), h("small", {}, count("videos", shown.length))));
+    // The favourites keep the order they were chosen in, watched or not.
+    const whole = !words.length && filter.kind === "favourites";
+    const seen = whole ? [] : shown.filter((i) => isWatched(i) && live.id !== i.id).sort((a, b) => (b.progress?.lastPlayed ?? 0) - (a.progress?.lastPlayed ?? 0));
+    const ahead = whole ? shown : shown.filter((i) => !seen.includes(i)).sort(forWall);
+    if (ahead.length) nodes.push(wall(ahead, {}, ahead.length > 2 && !words.length));
+    if (seen.length) {
+      const weight = bytes(seen.reduce((sum, i) => sum + (i.size ?? 0), 0));
+      nodes.push(h("h2", { class: "seen-head" }, t("watchedList"), h("small", {}, [String(seen.length), weight].filter(Boolean).join(" · "))), wall(seen, { class: "wall seen" }));
+    }
+    if (!shown.length) nodes.push(h("p", { class: "blank" }, words.length ? t("noResults") : t("emptyList")));
   }
+  cards = used;
 
-  // Keep each shelf where it was scrolled, and the focus on the card it was on.
-  const scrolled = new Map([...main.querySelectorAll("[data-shelf]")].map((s) => [s.dataset.shelf, s.querySelector(".row")?.scrollLeft ?? 0]));
+  // Keep the focus on the card it was on.
   const focused = document.activeElement?.closest?.(".card");
-  const focus = focused && main.contains(focused) ? { id: focused.dataset.id, shelf: focused.closest("[data-shelf]")?.dataset.shelf, more: document.activeElement.classList.contains("card-more") } : null;
+  const focus = focused && main.contains(focused) ? { id: focused.dataset.id, more: document.activeElement.classList.contains("card-more") } : null;
   main.replaceChildren(...nodes);
-  for (const shelf of main.querySelectorAll("[data-shelf]")) {
-    const row = shelf.querySelector(".row");
-    if (row) row.scrollLeft = scrolled.get(shelf.dataset.shelf) ?? 0;
-  }
-  if (focus) {
-    const scope = (focus.shelf && main.querySelector(`[data-shelf="${CSS.escape(focus.shelf)}"]`)) || main;
-    scope.querySelector(`.card[data-id="${CSS.escape(focus.id)}"] ${focus.more ? ".card-more" : ".card-link"}`)?.focus({ preventScroll: true });
-  }
+  if (focus) focusCard(main, focus.id, focus.more);
+}
+
+export function focusCard(main, id, more = false) {
+  main.querySelector(`.card[data-id="${CSS.escape(id)}"] ${more ? ".card-more" : ".card-link"}`)?.focus({ preventScroll: true });
+}
+
+/** The picture of the video playing in its corner, printed as it goes. */
+export function printLive() {
+  if (!live.id) return;
+  for (const node of document.querySelectorAll(`.card[data-id="${CSS.escape(live.id)}"] .thumb`)) node.style.setProperty("--p", String(live.at));
 }
 
 /** Arrow keys walk the cards: along a row, and to the nearest card of the row above or below. */
 export function walkCards(event, main) {
   const current = document.activeElement?.closest?.(".card");
   if (!current || !main.contains(current) || !event.key.startsWith("Arrow")) return false;
-  const cards = [...main.querySelectorAll(".card")];
   const box = current.getBoundingClientRect();
   const centre = (b) => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
   const from = centre(box);
+  const sideways = event.key === "ArrowRight" || event.key === "ArrowLeft";
   let best = null;
-  for (const other of cards) {
+  for (const other of main.querySelectorAll(".card")) {
     if (other === current) continue;
-    const to = centre(other.getBoundingClientRect());
+    const place = other.getBoundingClientRect();
+    const to = centre(place);
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const along = { ArrowRight: dx, ArrowLeft: -dx, ArrowDown: dy, ArrowUp: -dy }[event.key];
-    const across = Math.abs(event.key === "ArrowRight" || event.key === "ArrowLeft" ? dy : dx);
-    const sameRow = Math.abs(dy) < box.height / 2;
-    if (along <= 4) continue;
-    if ((event.key === "ArrowRight" || event.key === "ArrowLeft") && !sameRow) continue;
-    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && sameRow) continue;
-    const score = along + across * 0.35;
+    // The first card is two rows tall: beside it is whatever shares some of its height.
+    const beside = Math.min(box.bottom, place.bottom) - Math.max(box.top, place.top) > Math.min(box.height, place.height) / 3;
+    if (along <= 4 || beside !== sideways) continue;
+    const score = along + Math.abs(sideways ? dy : dx) * 0.35;
     if (!best || score < best.score) best = { node: other, score };
   }
   if (!best) return false;

@@ -26,10 +26,12 @@ export function h(tag, attrs = {}, ...children) {
   return node;
 }
 
-// The house's glyphs: a 24 grid, stroke 1.7 (Winnow's). A path prefixed with
+// The house's glyphs: a 24 grid, stroke 1.9. A path prefixed with
 // "f:" is filled. Never a Unicode character in their place.
 const ICONS = {
   play: ["f:M8 5.5v13l11-6.5z"],
+  pause: ["f:M7 5.500h3.600v13H7z", "f:M13.400 5.500H17v13h-3.600z"],
+  close: ["M6 6l12 12", "M18 6L6 18"],
   search: ["M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z", "M20 20l-3.9-3.9"],
   plus: ["M12 5v14", "M5 12h14"],
   more: ["f:M5 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z", "f:M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z", "f:M19 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"],
@@ -70,19 +72,18 @@ export function icon(name, size = 18) {
   return svg;
 }
 
-/** The mark: an ink plate, a paper screen, the vermilion dot. */
+/** The mark: a play button half printed in blue, half on unexposed paper. */
 export function mark() {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "0 0 512 512");
   svg.setAttribute("aria-hidden", "true");
-  const add = (tag, attrs) => {
-    const node = document.createElementNS(SVG, tag);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    svg.append(node);
-  };
-  add("rect", { width: "512", height: "512", rx: "128", fill: "#1b1813" });
-  add("path", { d: "M204 172v168l140-84z", fill: "#f4f0e7", stroke: "#f4f0e7", "stroke-width": "28", "stroke-linejoin": "round" });
-  add("circle", { cx: "376", cy: "376", r: "32", fill: "#d9442a" });
+  const paths = [["M0 0h256v512H0z", "#0e3f73"], ["M256 0h256v512H256z", "#dfe76a"], ["M168 120l88 50.700v170.600l-88 50.700z", "#fff"], ["M256 170.700L404 256l-148 85.300z", "#0e3f73"]];
+  for (const [d, fill] of paths) {
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", fill);
+    svg.append(path);
+  }
   return svg;
 }
 
@@ -125,7 +126,7 @@ export function facts(item) {
 
 export const channelName = (item) => item.channel || t("otherChannel");
 
-// ---- menus: one popover in the top layer, so a scrolling shelf never clips it
+// ---- menus: one popover in the top layer, so nothing clips it
 
 let menu = null;
 export function closeMenu() {

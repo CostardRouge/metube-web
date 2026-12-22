@@ -41,7 +41,6 @@ export type Library = {
   active: string[];
   unwatched: string[];
   channels: Channel[];
-  spotlight: string | null;
 };
 
 /** The public name of a download: opaque, stable, safe in a URL. The key itself (a URL) never travels in a path. */
@@ -61,7 +60,7 @@ export function channelOf(d: Download, names: Record<string, string>): string {
 
 export type Thumbs = (d: Download, id: string) => { small: string; large: string } | null;
 
-/** YouTube's own pictures: 320×180 for a card; 1280×720 for the spotlight, missing on some videos (the page falls back). */
+/** YouTube's own pictures: 320×180 for a card; 1280×720 for the wall's first and the player, missing on some videos (the page falls back). */
 export const youtubeThumbs: Thumbs = (d) => {
   const id = videoId(d);
   return id ? { small: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, large: `https://i.ytimg.com/vi/${id}/maxresdefault.jpg` } : null;
@@ -70,7 +69,8 @@ export const youtubeThumbs: Thumbs = (d) => {
 export function buildLibrary(downloads: Download[], progress: Record<string, Progress>, names: Record<string, string>, thumbs: Thumbs = youtubeThumbs, { favourites = {}, channelUrls = {} }: { favourites?: Record<string, number>; channelUrls?: Record<string, string> } = {}): Library {
   const keyed = downloads.map((d) => ({ d, id: idOf(d.key), p: progress[d.key] ?? null }));
   const items: Item[] = keyed.map(({ d, id, p }) => {
-    const cover = `/thumb/${id}.svg`;
+    // Kept for a year by the browser: a new drawing (thumb.ts) takes a new number.
+    const cover = `/thumb/${id}.svg?v=2`;
     const t = thumbs(d, id);
     return {
       id,
@@ -120,10 +120,7 @@ export function buildLibrary(downloads: Download[], progress: Record<string, Pro
     })
     .sort((a, b) => (a.name === "" ? 1 : 0) - (b.name === "" ? 1 : 0) || b.latest - a.latest);
 
-  // What the page opens on: the video left unfinished last, else the newest never started, else the newest.
-  const spotlight = resume[0]?.id ?? unwatched[0]?.id ?? [...done].sort(newest)[0]?.id ?? null;
-
-  return { items, resume: resume.map((e) => e.id), favourites: liked.map((e) => e.id), active: active.map((e) => e.id), unwatched: unwatched.map((e) => e.id), channels, spotlight };
+  return { items, resume: resume.map((e) => e.id), favourites: liked.map((e) => e.id), active: active.map((e) => e.id), unwatched: unwatched.map((e) => e.id), channels };
 }
 
 /** What plays after `id`: the rest of its channel, newest first, then what was never started elsewhere. */

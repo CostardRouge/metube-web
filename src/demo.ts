@@ -76,6 +76,8 @@ export type Demo = {
   channelUrls: Record<string, string>;
   /** A few positions, by MeTube key, so the library opens with something to resume and something watched. */
   progress: Record<string, Progress>;
+  /** A few favourites, by MeTube key, the last chosen first. */
+  favourites: string[];
 };
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -187,5 +189,6 @@ export function createDemo(options: { clip?: string; now?: () => number } = {}):
 
   const channels: Record<string, string> = Object.fromEntries(LIBRARY.filter((e) => e.channel).map((e) => [e.id, e.channel]).concat([["cartes00004", "Cartes & Territoires"]]));
   const channelUrls = Object.fromEntries(Object.entries(channels).map(([id, name]) => [id, `https://example.org/channels/${encodeURIComponent(name)}`]));
-  return { fetch: fetchImpl, progress, channels, channelUrls };
+  const favourites = [at("onze0000004"), at("onze0000002"), at("pasdecote01")];
+  return { fetch: fetchImpl, progress, favourites, channels, channelUrls };
 }

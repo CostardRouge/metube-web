@@ -13,13 +13,26 @@ in alphabetical order.
 - Repeat, for music: a button under the video (or `R`) plays it again and again
   until it is switched off. Once played to the end it counts as watched.
 - Favourites: the heart under the video (or `H`), or a card's menu. They have
-  their own row and list, and each person has their own.
+  their own list, and each person has their own.
+- A video goes on while you browse: back in the library, it moves to a corner of
+  the page (a bar at the bottom on a phone), with pause, repeat and close. Its
+  title takes you back to it without a cut.
 - A red arrow after a video's title opens the original page, on YouTube or
   wherever it comes from. The channel's name, now under the title, opens the
   channel on YouTube.
 
 ### Changed
 
+- A new look, "Cyanotype": a picture turns blue up to the minute where you
+  stopped and stays in colour where there is something left to see. A download's
+  colours arrive as it comes in. Watched favourites keep their colours.
+- The library is one wall of pictures instead of a row per channel: what you
+  started, what is downloading, what is new, then what you have watched, with
+  the room it takes. The channels stay on the side, now with how many videos
+  are left to watch in each.
+- Going back from a video returns to the same list, at the same place.
+- A new icon. An app already installed on a home screen may keep the old one
+  until it is installed again.
 - Speed, picture in picture and the actions menu moved from the top of the page
   to right under the video.
 

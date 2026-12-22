@@ -17,4 +17,4 @@ Read before adding a test, touching CI, or deciding a change is done.
 
 ## Looking at a page (2026-12-22)
 
-`npm run demo`, then a browser: the library and the player, light and dark, English and French, at 375 px and at desktop width; play a video to its end (the clip is 30 s), delete one, add a link. A rendering change that was not looked at is not finished (rule 1). There is no browser suite in CI yet: the day there is one, it drives the demo.
+`npm run demo`, then a browser: the library and the player, light and dark, English and French, at 375 px and at desktop width; play a video to its end (the clip is 30 s), leave one playing and go back to the library, delete one, add a link. A rendering change that was not looked at is not finished (rule 1). There is no browser suite in CI yet: the day there is one, it drives the demo.

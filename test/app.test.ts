@@ -63,7 +63,7 @@ test("assets are revalidated by ETag, fonts kept for good", async () => {
   const first = await fetch(`${base}/assets/app.js`);
   assert.equal(first.headers.get("cache-control"), "no-cache");
   assert.equal((await fetch(`${base}/assets/app.js`, { headers: { "If-None-Match": first.headers.get("etag") ?? "" } })).status, 304);
-  assert.match((await fetch(`${base}/assets/fonts/space-grotesk-latin-400-normal.woff2`)).headers.get("cache-control") ?? "", /immutable/);
+  assert.match((await fetch(`${base}/assets/fonts/familjen-grotesk-latin-wght-normal.woff2`)).headers.get("cache-control") ?? "", /immutable/);
   assert.equal((await fetch(`${base}/assets/../src/server.ts`)).status, 404);
   assert.equal((await fetch(`${base}/assets/nothing.js`)).status, 404);
 });
@@ -74,7 +74,7 @@ test("gives the library, and says 304 while it has not changed", async () => {
   assert.equal(lib.items.length, 22);
   assert.equal(lib.active.length, 1);
   assert.ok(lib.channels.some((c) => c.name === "Studio Onze"));
-  assert.ok(lib.items.every((i) => /^\/thumb\/[\w-]{16}\.svg$/.test(i.thumb.small)));
+  assert.ok(lib.items.every((i) => /^\/thumb\/[\w-]{16}\.svg\?v=2$/.test(i.thumb.small)));
   assert.equal((await fetch(`${base}/api/library`, { headers: { "If-None-Match": res.headers.get("etag") ?? "" } })).status, 304);
 });
 
