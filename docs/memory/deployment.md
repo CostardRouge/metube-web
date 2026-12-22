@@ -2,9 +2,11 @@
 
 Read before touching the Dockerfile, the compose example, the image workflow or anything about the home lab.
 
-## State on 2026-12-22: nothing is deployed, and the repository has no remote
+## State on 2026-12-22: deployed on the OptiPlex
 
-The steps below are the plan, not a record. The home lab's own files live in the `homelab` repository, which no session of this repo edits (its rule: nothing that arrives through git runs on a machine without the owner applying it).
+`metube-web` runs in the stack `apps-personal-projects` (`docker-compose-optiplex.yml` is the reference, the stack's live file the truth) and answers at `metube-web.steeve.website`, behind its own Cloudflare Access application: Sésame's app `metube-web` decides who enters (the same two people as MeTube), the owner's one-time PIN is the way back. From outside every path, `/healthz` included, answers Access's `302`; the tunnel's route has Protect with Access, and Traefik serves the name on its tunnel entrypoint only, so the LAN gets a 404.
+
+**A push to `main` deploys itself**: `docker-build.yml` calls Watchtower with the exact image (`DEPLOY_WEBHOOK_URL`, `DEPLOY_WEBHOOK_TOKEN`, both set), its 30-minute poll is the net, and `homelab-deploy-watch` posts on the ntfy topic `homelab-deployments`. Exercised the same day: the new container started 8 s after the call. The home lab's own files live in the `homelab` repository, which no session of this repo edits.
 
 ## The image (2026-12-22)
 
@@ -12,7 +14,7 @@ The steps below are the plan, not a record. The home lab's own files live in the
 
 ## Behind MeTube's gate, never beside it (2026-12-22)
 
-**Decision**: the container publishes no port and the pages have no sign-in of their own. In the home lab it joins the `apps` stack's network next to `metube`, with `METUBE_URL=http://metube:8081`, and Traefik routes two names to it exactly as it does for MeTube: a public one through the Cloudflare tunnel, guarded by a Cloudflare Access application whose policy reads Sésame's `groups`, and a `*.lan` one behind oauth2-proxy and Sésame. **Why**: anyone who reaches these pages can watch, add and delete what MeTube holds — the same power as MeTube's own page, so the same lock. **How to apply**: in Sésame it is an app of its own (gated outside, a client on the LAN — `homelab`'s `docs/lan-sso.md` and `docs/cloudflare-access.md` have MeTube's own recipe to copy), or it shares MeTube's if the same people use both. `PROFILE_HEADERS=cf-access-authenticated-user-email,x-forwarded-email` gives each person their positions; the first is Access's header, the second oauth2-proxy's (with `--set-xauthrequest` or `--pass-user-headers`).
+**Decision**: the container publishes no port and the pages have no sign-in of their own. In the home lab it is a service of the `apps-personal-projects` stack (`docker-compose-optiplex.yml`, the reference and the order of the steps), which shares the network `edge` with `metube`, so `METUBE_URL=http://metube:8081` and no credential. One public name goes through the Cloudflare tunnel, guarded by a Cloudflare Access application whose policy reads Sésame's `groups`; a `*.lan` one behind oauth2-proxy can come later. **Why**: anyone who reaches these pages can watch, add and delete what MeTube holds — the same power as MeTube's own page, so the same lock. **How to apply**: in Sésame it is an app of its own (gated outside, a client on the LAN — `homelab`'s `docs/lan-sso.md` and `docs/cloudflare-access.md` have MeTube's own recipe to copy), or it shares MeTube's if the same people use both. `PROFILE_HEADERS=cf-access-authenticated-user-email` gives each person their positions; add `x-forwarded-email` only once oauth2-proxy stands in front too (with `--pass-user-headers`), since a header no gate sets is one a caller may write.
 
 ## It listens on this machine only, except in the image (2026-12-22)
 

@@ -37,3 +37,7 @@ English and French, "vous" and the typographic apostrophe in French, as the exte
 ## The icon set, C11 (2026-12-22)
 
 Three SVG sources in `public/icons/` (the mark on ink: `icon.svg` with its corner, `icon-maskable.svg` full bleed with the art inside the 80 % safe zone, `icon-apple.svg` full bleed), seven PNGs made by `scripts/gen-icons.mjs` and committed (`npm i --no-save sharp`, never a dependency). `public/manifest.webmanifest` is served at `/manifest.webmanifest` with paths relative to it, `display: standalone` (the state is on the server), and a `share_target` that opens `/?add=…`: the Add sheet, prefilled, never sent unasked. iOS has no share target; a Shortcut opening `https://…/?link=<url>` does the same there.
+
+## The manifest is fetched with credentials (2026-12-22)
+
+A browser reads `rel="manifest"` without cookies unless the link says `crossorigin="use-credentials"`; behind Cloudflare Access the answer is then the sign-in redirect, and the app cannot be installed. **How to apply**: keep the attribute; a test holds it.

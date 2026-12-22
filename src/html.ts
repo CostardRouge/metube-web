@@ -31,7 +31,7 @@ export function shell(s: Shell): string {
 <link rel="icon" href="${s.asset("icons/favicon-32.png")}" sizes="32x32" type="image/png">
 <link rel="icon" href="${s.asset("icons/favicon-16.png")}" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="${s.asset("icons/apple-touch-icon.png")}">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="preload" href="/assets/fonts/space-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${s.asset("app.css")}">

@@ -1,0 +1,58 @@
+# MeTube Web on the OptiPlex: the service of the Portainer stack
+# `apps-personal-projects`, beside Sillon, Témoin and La Régie. This file is the
+# reference; the stack itself holds the other apps too, so add this service and
+# its volume to the stack's LIVE file (homelab's bin/portainer-stack: plan, read
+# the diff, deploy), never replace the stack with it.
+#
+# The order matters, because the pages have no sign-in of their own and whoever
+# reaches them can delete what MeTube holds:
+#   1. Sésame: a gated app `metube-web` behind `cloudflare-access`, and its people.
+#   2. Cloudflare Access: an application on the hostname, whose policy reads
+#      Sésame's claim `groups` = metube-web.
+#   3. This service.
+#   4. The tunnel's route to http://traefik:80 with "Protect with Access", then
+#      the DNS record.
+#
+# Stack variables: DOMAIN_NAME (already there), METUBE_WEB_SUB_DOMAIN.
+# No secret: MeTube is on the same network and asks for no sign-in there.
+services:
+  metube-web:
+    image: ghcr.io/costardrouge/metube-web:latest
+    container_name: metube-web
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - TZ=Europe/Paris
+      # MeTube runs in the stack `apps`; both are on `edge`.
+      - METUBE_URL=http://metube:8081
+      - METUBE_PUBLIC_URL=https://metube.${DOMAIN_NAME}
+      # Cloudflare Access names the person: each keeps their own positions.
+      - PROFILE_HEADERS=cf-access-authenticated-user-email
+    volumes:
+      - metube-web-data:/data   # where each video stopped; the videos are MeTube's
+    networks:
+      - edge
+    # No published port. The image carries its own healthcheck (/healthz).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.metube-web.rule=Host(`${METUBE_WEB_SUB_DOMAIN}.${DOMAIN_NAME}`)
+      - traefik.http.services.metube-web.loadbalancer.server.port=4320
+      # Watchtower updates it, and homelab-deploy-watch then posts on ntfy (homelab-deployments).
+      - com.centurylinklabs.watchtower.enable=true
+    mem_limit: 256m
+
+volumes:
+  metube-web-data:
+
+networks:
+  edge:
+    external: true
