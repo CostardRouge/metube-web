@@ -42,5 +42,5 @@ jobs:
             curl -fsS http://127.0.0.1:4320/healthz && break
             sleep 1
           done
-          curl -fsS http://127.0.0.1:4320/api/library | grep -q '"spotlight"'
+          curl -fsS http://127.0.0.1:4320/api/library | grep -q '"channels":\[{'
           docker logs web
