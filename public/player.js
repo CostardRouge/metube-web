@@ -25,6 +25,13 @@ function travel(node, from) {
   node.animate([{ transformOrigin: "0 0", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 340, easing: "cubic-bezier(.2,.8,.2,1)" });
 }
 
+/** Is `video` in the system's floating window? Safari on an iPhone only knows its own way to say it. */
+const floating = (video) => document.pictureInPictureElement === video || video.webkitPresentationMode === "picture-in-picture";
+function land(video) {
+  if (document.pictureInPictureElement === video) document.exitPictureInPicture().catch(() => {});
+  else if (floating(video)) video.webkitSetPresentationMode("inline");
+}
+
 /**
  * The page's one player. `page` is what it needs of the app: go(path), home()
  * to go back to where the library was, item(id) as the library knows it,
@@ -47,7 +54,10 @@ export function createPlayer(page) {
     });
     probe.src = item.thumb.large;
 
-    const screen = h("div", { class: "screen" }, video);
+    // In its corner the picture is the way back too. The title beside it is the
+    // link a keyboard and a screen reader meet; this one only answers a pointer.
+    const reopen = h("a", { class: "reopen", href: `/watch/${item.id}`, "data-link": true, tabindex: "-1", "aria-hidden": "true", title: t("backToVideo") });
+    const screen = h("div", { class: "screen" }, video, reopen);
     const loop = h("button", { type: "button", "aria-label": t("repeat"), title: t("repeat"), onclick: () => s.repeat() }, icon("repeat", 20));
     const playing = h("button", { type: "button", onclick: () => s.toggle() });
     const dock = h("div", { class: "dock" }, h("a", { href: `/watch/${item.id}`, "data-link": true, title: t("backToVideo") }, h("span", {}, item.title)), loop, playing, h("button", { type: "button", "aria-label": t("stopPlaying"), title: t("stopPlaying"), onclick: () => close() }, icon("close", 20)));
@@ -144,6 +154,14 @@ export function createPlayer(page) {
       screen.querySelector(".ended")?.remove();
       s.paint();
     });
+    // Out of the floating window. Its "back to tab" leaves the video playing: from
+    // the library, that means its page. Its cross pauses the video, perhaps just
+    // after this event, hence the short wait: it then stays in its corner.
+    const landed = () => setTimeout(() => {
+      if (on === s && !stage && !floating(video) && !video.paused) page.go(`/watch/${item.id}`);
+    }, 150);
+    video.addEventListener("leavepictureinpicture", landed);
+    video.addEventListener("webkitpresentationmodechanged", landed);
     video.addEventListener("ended", () => {
       finish();
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -233,7 +251,7 @@ export function createPlayer(page) {
     // The library on screen says so without waiting to be read again.
     const known = page.item(item.id);
     if (known && (ended || at.position > 0)) known.progress = { position: ended ? 0 : at.position, duration: at.duration, lastPlayed: Date.now(), watched: ended };
-    if (document.pictureInPictureElement === video) document.exitPictureInPicture().catch(() => {});
+    land(video);
     on = null;
     live.id = null;
     video.pause();
@@ -260,6 +278,8 @@ export function createPlayer(page) {
     const same = on?.item.id === id;
     const from = same ? on.screen.getBoundingClientRect() : origin;
     if (!same) stop();
+    // Asked for on its page, it leaves the floating window for it.
+    else land(on.video);
     live.id = null;
     tv.classList.remove("docked");
 
@@ -310,8 +330,8 @@ export function createPlayer(page) {
 
     const pip = document.pictureInPictureEnabled || typeof video.webkitSetPresentationMode === "function";
     const togglePip = () => {
-      if (video.webkitSetPresentationMode && !document.pictureInPictureEnabled) video.webkitSetPresentationMode(video.webkitPresentationMode === "picture-in-picture" ? "inline" : "picture-in-picture");
-      else if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+      if (floating(video)) land(video);
+      else if (video.webkitSetPresentationMode && !document.pictureInPictureEnabled) video.webkitSetPresentationMode("picture-in-picture");
       else video.requestPictureInPicture?.().catch(() => {});
     };
 
