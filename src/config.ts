@@ -3,6 +3,8 @@
 
 export type Config = {
   port: number;
+  /** The address listened on: every interface in the image, this machine alone anywhere else. */
+  host: string;
   /** MeTube's address, no trailing slash. Empty in demo mode. */
   metubeUrl: string;
   /** METUBE_URL=demo: a made-up library served by this process, nothing contacted. */
@@ -82,8 +84,11 @@ export function readConfig(env: Record<string, string | undefined>): Config {
   if (publicUrl && !/^https?:\/\/[^\s]+$/.test(publicUrl)) problems.push(`METUBE_PUBLIC_URL is not an http(s) address: ${publicUrl}`);
 
   if (problems.length) throw new ConfigError(problems);
+  // The pages have no sign-in: outside the image, where a gate stands in front, nobody else on the network gets them.
+  const dev = env.NODE_ENV !== "production";
   return {
     port,
+    host: (env.HOST ?? "").trim() || (dev ? "127.0.0.1" : "0.0.0.0"),
     metubeUrl,
     demo,
     username: env.METUBE_USERNAME ?? "",
@@ -95,6 +100,6 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     channelLookup: lookup === "on" && !demo,
     profileHeaders,
     metubePublicUrl: publicUrl,
-    dev: env.NODE_ENV !== "production",
+    dev,
   };
 }

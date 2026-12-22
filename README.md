@@ -81,6 +81,7 @@ wrong. `.env.dist` has them all.
 | `CHANNEL_LOOKUP` | `on` | `off` stops asking YouTube for channel names |
 | `PROFILE_HEADERS` | none | Headers naming the signed-in person, so each has their own positions |
 | `PORT` | `4320` | |
+| `HOST` | `127.0.0.1`, and `0.0.0.0` in the image | The address listened on: this machine only, unless it runs as the image behind a gate |
 
 For subtitles, MeTube must write them: see `YTDL_OPTIONS` in
 [MeTube Sender's README](https://github.com/CostardRouge/metube-extension#readme). MeTube only

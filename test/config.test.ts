@@ -6,6 +6,10 @@ test("reads a plain configuration, with its defaults", () => {
   const c = readConfig({ METUBE_URL: "http://metube:8081/" });
   assert.equal(c.metubeUrl, "http://metube:8081");
   assert.equal(c.port, 4320);
+  // No sign-in of its own: only the image, which stands behind a gate, listens beyond this machine.
+  assert.equal(c.host, "127.0.0.1");
+  assert.equal(readConfig({ METUBE_URL: "demo", NODE_ENV: "production" }).host, "0.0.0.0");
+  assert.equal(readConfig({ METUBE_URL: "demo", HOST: "192.168.1.20" }).host, "192.168.1.20");
   assert.deepEqual(c.subtitleLangs, ["fr", "en"]);
   assert.equal(c.channelLookup, true);
   assert.equal(c.demo, false);

@@ -44,7 +44,7 @@ async function main() {
   const server = createServer((req, res) => void handle(req, res));
   // A video is watched for hours on one connection: no timeout on a response in flight.
   server.requestTimeout = 0;
-  server.listen(config.port, () => console.log(`MeTube Web ${pkg.version}${codename ? ` « ${codename} »` : ""} on :${config.port} — ${demo ? "demo library" : config.metubeUrl}`));
+  server.listen(config.port, config.host, () => console.log(`MeTube Web ${pkg.version}${codename ? ` « ${codename} »` : ""} on ${config.host}:${config.port} — ${demo ? "demo library" : config.metubeUrl}`));
 
   const stop = () => {
     server.close();
