@@ -132,6 +132,10 @@ Node runs the TypeScript sources directly, and the pages are plain ES modules in
 is no build step. `CLAUDE.md` holds the rules an agent follows here, `MEMORY.md` and
 `docs/memory/` the decisions and their reasons.
 
+`showcase/` is the project's presentation page, in English and French. `npm run showcase` puts it
+together in `_site/` and serves it at http://localhost:4330; the *Pages* workflow publishes the
+same folder at https://costardrouge.github.io/metube-web/.
+
 ## License
 
 MIT. Not affiliated with MeTube or YouTube. The font, Familjen

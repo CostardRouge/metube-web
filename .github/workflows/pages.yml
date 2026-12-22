@@ -1,0 +1,53 @@
+name: Pages
+
+# Puts the showcase together (scripts/showcase.ts) and publishes it on GitHub
+# Pages, at https://costardrouge.github.io/metube-web/. Only _site/ leaves the
+# repository: docs/ holds the project's memory and is never part of it.
+#
+# It does nothing while the repository is private: the page links to the source,
+# the README and the image, which a visitor could not open. Once it is public,
+# the next push to main (or "Run workflow") turns Pages on and publishes.
+on:
+  push:
+    branches: [main]
+    # What the page is made of: its own files, and those it borrows from the app.
+    paths: ['showcase/**', 'scripts/showcase.ts', 'public/fonts/**', 'public/icons/**', 'docker-compose.yml', 'package.json', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy the showcase
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Nothing to install: the script only needs Node.
+      - run: node scripts/showcase.ts
+
+      - uses: actions/configure-pages@v6
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v5

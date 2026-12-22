@@ -8,5 +8,7 @@ data
 docs
 test
 scripts
+showcase
+_site
 *.md
 !CHANGELOG.md
