@@ -2,9 +2,9 @@
 
 Read before touching the Dockerfile, the compose example, the image workflow or anything about the home lab.
 
-## State on 2026-12-22: nothing is deployed, and the repository has no remote
+## State on 2026-12-22: the image is published, nothing is deployed
 
-The steps below are the plan, not a record. The home lab's own files live in the `homelab` repository, which no session of this repo edits (its rule: nothing that arrives through git runs on a machine without the owner applying it).
+The first push to `main` built the image, `ci.yml` got its `/healthz` to answer, and `docker-build.yml` published it to `ghcr.io/costardrouge/metube-web`; no `DEPLOY_WEBHOOK_URL` is set, and no machine runs it. The home lab steps below are the plan, not a record. The home lab's own files live in the `homelab` repository, which no session of this repo edits (its rule: nothing that arrives through git runs on a machine without the owner applying it).
 
 ## The image (2026-12-22)
 

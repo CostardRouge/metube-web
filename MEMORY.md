@@ -17,7 +17,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 
 - 2026-12-22 — The project was asked for in one sentence («do a web project like the app we did for the metube for tv, make something nice, you can use my second brain to know more about what I expect»): the second brain's `COMMON-PROJECT-SPEC.md` and the sister repos (`sesame`, `metube-extension`, `metube-tv`) were the brief. **How to apply**: for a choice he did not make, take what the portfolio already does (Papier, no build, the spec's contracts) rather than asking; lay out what was assumed in the final message, where he corrects in few words.
 - 2026-12-22 — He wants results he can look at: a running demo and screenshots at phone and desktop width, not a walkthrough. `npm run demo` exists for that.
-- The portfolio's habits hold here too: work reaches `main` through pull requests once the repository has a remote; commit bodies explain the why and end with what was actually observed; verification is empirical, never asserted.
+- The portfolio's habits hold here too: work reaches `main` through pull requests; commit bodies explain the why and end with what was actually observed; verification is empirical, never asserted.
 
 ## Direction in five lines
 
@@ -42,9 +42,9 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 
 ## Open items (dated; remove when done)
 
-- 2026-12-22 — **The repository is local only**: no remote, never pushed. Creating `costardrouge/metube-web`, its visibility (the two sister MeTube repos differ: the extension is public, `metube-tv` has no remote either) and then `bin/registry-setup.sh metube-web` in `second-brain` are his.
+- 2026-12-22 — **Not wired to the register yet**: the private repository exists, but `bin/registry-setup.sh metube-web` in `second-brain` (his token, his machine) has not been run, so `registry.yml` reports nothing.
+- 2026-12-22 — **0.1.0 has no tag and no Release**: `release.yml` did not start on the push that created the repository. "Run workflow" publishes it; that is his to launch.
 - 2026-12-22 — **Never run against the real MeTube**: it is behind Sésame, which a session cannot pass. Verified against the demo and a stand-in server only. First thing to check once deployed: `/history`'s real shape (timestamps, `download_type`), a file with accents in its name, a 2 GB file seeking, a deleted file with `DELETE_FILE_ON_TRASHCAN`.
-- 2026-12-22 — **The image was never built**: Docker was not running on the Mac that day. `ci.yml`'s `image` job builds it and asks `/healthz`; until a first green run, the Dockerfile is unproven.
 - 2026-12-22 — **Looked at in Chromium only** (the desktop app's browser pane, desktop and 375 px, both tones, both languages). Safari and iOS — AirPlay, the home-screen icon, picture in picture — are untried.
 - 2026-12-22 — **The name and the codenames are his to confirm**: "MeTube Web" is the working name; the codenames are words of the projection booth, French, alphabetical (0.1.0 Amorce).
 - 2026-12-22 — Not built, each its own commit when asked: screenshots in the README and a GitHub Pages showcase from the demo; an offline shell (service worker); MeTube TV reading and writing its positions here, so the TV and the browsers share them; choosing quality and format when adding; a playlist view.
