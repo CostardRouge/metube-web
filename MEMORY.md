@@ -41,16 +41,17 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - Installable behind the gate, and it opens offline on the last library read; the icons are inside the page because iOS asks for them without the session; no video is kept offline → `frontend.md`.
 - English and French from the start, the theme and the language in cookies the server reads → `frontend.md`.
 - A demo MeTube inside the process (`METUBE_URL=demo`) serves the screenshots, the tests and anyone who wants to try → `testing.md`.
+- The showcase is `showcase/`, never `docs/` (that is this memory), served by GitHub Pages since the repository went public → `showcase.md`.
 - It deploys as an image beside MeTube, behind the same gates, with no published port → `deployment.md`.
 
 ## Open items (dated; remove when done)
 
-- 2026-12-22 — **Not wired to the register yet**: the private repository exists, but `bin/registry-setup.sh metube-web` in `second-brain` (his token, his machine) has not been run, so `registry.yml` reports nothing.
+- 2026-12-22 — **Not wired to the register yet**: the repository exists, but `bin/registry-setup.sh metube-web` in `second-brain` (his token, his machine) has not been run, so `registry.yml` reports nothing.
 - 2026-12-22 — **Read against the real MeTube, never written to it**: the whole history parses and every finished file answers, accented and special names, Matroska and a range into a 3 GB file included. Not tried: a delete with `DELETE_FILE_ON_TRASHCAN`, an add, and a person's own visit through the gate (sign-in, playback, the install on a phone).
 - 2026-12-22 — **Most real files are WebM or Matroska**, since MeTube's default takes the best format: a browser may refuse them, Safari and iOS first. To look at once deployed; asking MeTube for MP4 is what the add sheet does already.
 - 2026-12-22 — **Looked at in Chromium and in the iOS 18.3 simulator's Safari** (behind a stand-in gate: sign-in, playback, the video in its corner, offline, the home-screen icon and name). Untried: a real iPhone or Android, the installed app opened on its own window, AirPlay, picture in picture on iOS, Safari on a Mac.
 - 2026-12-22 — **The name and the codenames are his to confirm**: "MeTube Web" is the working name; the codenames are words of the projection booth, French, alphabetical (0.1.0 Amorce).
-- 2026-12-22 — Not built, each its own commit when asked: screenshots in the README and a GitHub Pages showcase from the demo; keeping a video on the phone to watch it offline; MeTube TV reading and writing its positions here, so the TV and the browsers share them; choosing quality and format when adding; a playlist view.
+- 2026-12-22 — Not built, each its own commit when asked: keeping a video on the phone to watch it offline; MeTube TV reading and writing its positions here, so the TV and the browsers share them; choosing quality and format when adding; a playlist view.
 
 ## Topic files — read before touching the area
 
@@ -59,4 +60,5 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 | `docs/memory/architecture.md` | the server, MeTube's API, ids, positions, the store, the demo |
 | `docs/memory/frontend.md` | a page, the stylesheet, a script, the player, the design system, the strings |
 | `docs/memory/deployment.md` | the Dockerfile, the compose example, the image workflow, the home lab, the gates |
+| `docs/memory/showcase.md` | the presentation page, GitHub Pages, what a public repository may say |
 | `docs/memory/testing.md` | tests, CI, deciding a change is done, looking at a page |

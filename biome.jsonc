@@ -2,7 +2,7 @@
 	// Biome's recommended rules, as in Sésame and Winnow; no formatter yet. A
 	// rule switched off is listed here with its reason.
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-	"files": { "includes": ["src/**", "test/**", "scripts/**", "public/**"] },
+	"files": { "includes": ["src/**", "test/**", "scripts/**", "public/**", "showcase/**/*.{css,js,ts}"] },
 	"formatter": { "enabled": false },
 	"assist": { "enabled": false },
 	"linter": {

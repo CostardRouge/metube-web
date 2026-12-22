@@ -4,13 +4,13 @@ import { acceptableMediaUrl, cookie, CSP, sameOriginRequest } from "../src/secur
 
 test("a read is always let through; a change must come from the same origin", () => {
   assert.equal(sameOriginRequest("GET", {}), true);
-  assert.equal(sameOriginRequest("POST", { origin: "https://metube-web.steeve.website", host: "metube-web.steeve.website" }), true);
-  assert.equal(sameOriginRequest("POST", { origin: "https://metube-web.steeve.website", host: "metube-web.steeve.website", "sec-fetch-site": "same-origin" }), true);
+  assert.equal(sameOriginRequest("POST", { origin: "https://metube-web.example.org", host: "metube-web.example.org" }), true);
+  assert.equal(sameOriginRequest("POST", { origin: "https://metube-web.example.org", host: "metube-web.example.org", "sec-fetch-site": "same-origin" }), true);
   // A sibling page of the same site: the gate's cookie would let it in, this does not.
-  assert.equal(sameOriginRequest("POST", { origin: "https://other.steeve.website", host: "metube-web.steeve.website" }), false);
-  assert.equal(sameOriginRequest("POST", { origin: "https://metube-web.steeve.website", host: "metube-web.steeve.website", "sec-fetch-site": "same-site" }), false);
-  assert.equal(sameOriginRequest("POST", { host: "metube-web.steeve.website" }), false);
-  assert.equal(sameOriginRequest("POST", { origin: "null", host: "metube-web.steeve.website" }), false);
+  assert.equal(sameOriginRequest("POST", { origin: "https://other.example.org", host: "metube-web.example.org" }), false);
+  assert.equal(sameOriginRequest("POST", { origin: "https://metube-web.example.org", host: "metube-web.example.org", "sec-fetch-site": "same-site" }), false);
+  assert.equal(sameOriginRequest("POST", { host: "metube-web.example.org" }), false);
+  assert.equal(sameOriginRequest("POST", { origin: "null", host: "metube-web.example.org" }), false);
   assert.equal(sameOriginRequest("DELETE", { origin: "http://localhost:4320", host: "localhost:4320" }), true);
 });
 

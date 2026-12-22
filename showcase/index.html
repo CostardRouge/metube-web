@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{url}}">
+<link rel="alternate" hreflang="en" href="{{site}}">
+<link rel="alternate" hreflang="fr" href="{{site}}fr/">
+<link rel="alternate" hreflang="x-default" href="{{site}}">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#061a30">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MeTube Web">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{url}}">
+<meta property="og:image" content="{{site}}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MeTube Web">
+<meta property="og:locale" content="{{locale}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{root}}icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="{{root}}icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="{{root}}icons/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="{{root}}icons/apple-touch-icon.png" sizes="180x180">
+<link rel="preload" href="{{root}}fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{root}}site.css">
+<script type="module" src="{{root}}site.js"></script>
+<script type="application/ld+json">{{jsonld}}</script>
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+
+<header class="top" id="top">
+  <a class="brand" href="#top" aria-label="{{home}}"><img src="{{root}}icons/icon.svg" width="38" height="38" alt=""><b>MeTube Web</b></a>
+  <nav aria-label="{{nav}}">
+    <a class="wide" href="#blue">{{navBlue}}</a>
+    <a class="wide" href="#watch">{{navWatch}}</a>
+    <a class="wide" href="#install">{{navInstall}}</a>
+    <a class="pill" href="{{otherHref}}" hreflang="{{other}}" lang="{{other}}">{{otherLang}}</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="print-box" id="print" data-new="{{sliderNew}}" data-at="{{sliderAt}}" data-end="{{sliderEnd}}">
+      <div class="thumb part"><img class="print" src="{{root}}covers/loom.svg" alt=""><img class="colour" src="{{root}}covers/loom.svg" alt=""></div>
+      <span class="knob" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></span>
+      <input type="range" min="0" max="30" value="11" step="1" aria-label="{{sliderLabel}}" hidden>
+    </div>
+    <p class="status"><span id="status">{{sliderFirst}}</span> <span class="hint" id="hint" hidden>{{sliderHint}}</span></p>
+    <div class="hero-text">
+      <h1>{{heroTitle}}</h1>
+      <div>
+        <p>{{heroBody}}</p>
+        <p class="actions"><a class="btn primary" href="#install">{{heroCta}}</a> <a class="btn" href="https://github.com/CostardRouge/metube-web">{{source}}</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="blue">
+    <div class="intro">
+      <h2>{{blueTitle}}</h2>
+      <p>{{blueBody}}</p>
+    </div>
+    <ul class="states">
+      <li><div class="thumb arriving"><img class="print" src="{{root}}covers/river.svg" alt="" loading="lazy"><img class="colour" src="{{root}}covers/river.svg" alt="" loading="lazy"><strong>40 %</strong></div><h3>{{state1}}</h3><p>{{state1Body}}</p></li>
+      <li><div class="thumb"><img src="{{root}}covers/street.svg" alt="" loading="lazy"></div><h3>{{state2}}</h3><p>{{state2Body}}</p></li>
+      <li><div class="thumb"><img class="print" src="{{root}}covers/bell.svg" alt="" loading="lazy"></div><h3>{{state3}}</h3><p>{{state3Body}}</p></li>
+      <li><div class="thumb"><img src="{{root}}covers/album.svg" alt="" loading="lazy"><span class="heart"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20.300S3.200 15.500 3.200 9.300A5.100 5.100 0 0 1 12 6a5.100 5.100 0 0 1 8.800 3.300c0 6.200-8.800 11-8.800 11z"/></svg></span></div><h3>{{state4}}</h3><p>{{state4Body}}</p></li>
+    </ul>
+    <figure class="shot">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="{{root}}screens/library-dark-1280.webp 1280w, {{root}}screens/library-dark.webp 2560w" sizes="(max-width: 1320px) 94vw, 1240px">
+        <img src="{{root}}screens/library.webp" srcset="{{root}}screens/library-1280.webp 1280w, {{root}}screens/library.webp 2560w" sizes="(max-width: 1320px) 94vw, 1240px" width="2560" height="1600" alt="{{libraryAlt}}" loading="lazy">
+      </picture>
+      <figcaption>{{libraryCaption}}</figcaption>
+    </figure>
+  </section>
+
+  <div class="night">
+    <section id="watch">
+      <div class="intro">
+        <h2>{{watchTitle}}</h2>
+        <p>{{watchBody}}</p>
+      </div>
+      <img class="bare" src="{{root}}screens/player.webp" srcset="{{root}}screens/player-1280.webp 1280w, {{root}}screens/player.webp 2560w" sizes="(max-width: 1320px) 94vw, 1240px" width="2560" height="1600" alt="{{playerAlt}}" loading="lazy">
+      <div class="corner">
+        <figure>
+          <video id="clip" src="{{root}}screens/corner.mp4" poster="{{root}}screens/corner.webp" width="1600" height="1000" muted loop playsinline controls preload="none" aria-label="{{clipLabel}}"></video>
+          <figcaption>{{clipCaption}}</figcaption>
+        </figure>
+        <dl>
+          <div><dt>{{watch1}}</dt><dd>{{watch1Body}}</dd></div>
+          <div><dt>{{watch2}}</dt><dd>{{watch2Body}}</dd></div>
+          <div><dt>{{watch3}}</dt><dd>{{watch3Body}}</dd></div>
+          <div><dt>{{watch4}}</dt><dd>{{watch4Body}}</dd></div>
+        </dl>
+      </div>
+      <div class="ending">
+        <div>
+          <h2>{{endTitle}}</h2>
+          <p>{{endBody}}</p>
+        </div>
+        <img src="{{root}}screens/end.webp" srcset="{{root}}screens/end-1280.webp 1280w, {{root}}screens/end.webp 2560w" sizes="(max-width: 900px) 94vw, 780px" width="2560" height="1600" alt="{{endAlt}}" loading="lazy">
+      </div>
+    </section>
+  </div>
+
+  <section class="phone">
+    <div class="intro">
+      <h2>{{phoneTitle}}</h2>
+      <p>{{phoneBody}}</p>
+    </div>
+    <div class="phones">
+      <img src="{{root}}screens/phone-library.webp" width="780" height="1688" alt="{{phone1Alt}}" loading="lazy">
+      <img src="{{root}}screens/phone-player.webp" width="780" height="1688" alt="{{phone2Alt}}" loading="lazy">
+      <img src="{{root}}screens/phone-bar.webp" width="780" height="1688" alt="{{phone3Alt}}" loading="lazy">
+    </div>
+  </section>
+
+  <section class="under">
+    <h2>{{underTitle}}</h2>
+    <dl>
+      <div><dt>{{under1}}</dt><dd>{{under1Body}}</dd></div>
+      <div><dt>{{under2}}</dt><dd>{{under2Body}}</dd></div>
+      <div><dt>{{under3}}</dt><dd>{{under3Body}}</dd></div>
+      <div><dt>{{under4}}</dt><dd>{{under4Body}}</dd></div>
+    </dl>
+  </section>
+
+  <section id="install" data-copy="{{copy}}" data-copied="{{copied}}" data-failed="{{copyFailed}}">
+    <h2>{{installTitle}}</h2>
+    <ol class="steps">
+      <li><div><h3>{{step1}}</h3><p>{{step1Body}}</p></div><pre tabindex="0"><code>{{demoCommand}}</code></pre></li>
+      <li><div><h3>{{step2}}</h3><p>{{step2Body}}</p></div><pre tabindex="0"><code>{{compose}}</code></pre></li>
+      <li><div><h3>{{step3}}</h3><p>{{step3Body}}</p></div></li>
+    </ol>
+  </section>
+
+  <section class="family">
+    <h2>{{familyTitle}}</h2>
+    <p>{{familyBody}}</p>
+  </section>
+</main>
+
+<footer>
+  <section id="legal">
+    <h2>{{legalTitle}}</h2>
+    <dl>
+      <div><dt>{{legalPublisher}}</dt><dd>{{legalPublisherBody}}</dd></div>
+      <div><dt>{{legalHost}}</dt><dd>{{legalHostBody}}</dd></div>
+      <div><dt>{{legalYou}}</dt><dd>{{legalYouBody}}</dd></div>
+      <div><dt>{{legalLicence}}</dt><dd>{{legalLicenceBody}}</dd></div>
+    </dl>
+  </section>
+  <p class="foot"><span>{{footVersion}}</span> <a href="https://github.com/CostardRouge/metube-web/blob/main/CHANGELOG.md">{{footChanges}}</a> <span>{{demoNote}}</span></p>
+</footer>
+</body>
+</html>

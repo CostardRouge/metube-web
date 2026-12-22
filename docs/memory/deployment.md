@@ -4,7 +4,7 @@ Read before touching the Dockerfile, the compose example, the image workflow or 
 
 ## State on 2026-12-22: deployed on the OptiPlex
 
-`metube-web` runs in the stack `apps-personal-projects` (`docker-compose-optiplex.yml` is the reference, the stack's live file the truth) and answers at `metube-web.steeve.website`, behind its own Cloudflare Access application: Sésame's app `metube-web` decides who enters (the same two people as MeTube), the owner's one-time PIN is the way back. From outside every path, `/healthz` included, answers Access's `302`; the tunnel's route has Protect with Access, and Traefik serves the name on its tunnel entrypoint only, so the LAN gets a 404.
+`metube-web` runs in the stack `apps-personal-projects` (`docker-compose-optiplex.yml` is the reference, the stack's live file the truth) and answers at its own name (in the `homelab` repository, never here: this one is public), behind its own Cloudflare Access application: Sésame's app `metube-web` decides who enters (the same two people as MeTube), the owner's one-time PIN is the way back. From outside every path, `/healthz` included, answers Access's `302`; the tunnel's route has Protect with Access, and Traefik serves the name on its tunnel entrypoint only, so the LAN gets a 404.
 
 **A push to `main` deploys itself**: `docker-build.yml` calls Watchtower with the exact image (`DEPLOY_WEBHOOK_URL`, `DEPLOY_WEBHOOK_TOKEN`, both set), its 30-minute poll is the net, and `homelab-deploy-watch` posts on the ntfy topic `homelab-deployments`. Exercised the same day: the new container started 8 s after the call. The home lab's own files live in the `homelab` repository, which no session of this repo edits.
 
