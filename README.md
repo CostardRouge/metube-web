@@ -8,7 +8,7 @@ MeTube's own page is made for downloading. This one is made for watching. It is 
 small family, with [MeTube Sender](https://github.com/CostardRouge/metube-extension) (a Chrome
 extension that sends videos to MeTube) and MeTube TV (an Android TV app, which this one mirrors).
 
-![The library: a spotlight on the video to resume, then one row per channel](docs/screenshots/library.jpg)
+![The library: the lists and channels on the left, a wall of pictures, blue where they were watched](docs/screenshots/library.jpg)
 
 | The player, always in the dark | On a phone, in French |
 | --- | --- |
@@ -18,13 +18,18 @@ The screenshots show the demo library: made-up titles and channels, drawn covers
 
 ## What it does
 
-- **The library** opens on the video you left unfinished last. Below, a row to resume, a row for
-  what is downloading (progress, speed and time left, live), then one row per channel. Lists for
-  each channel, for what was never started, and a search by title or channel.
+- **The library** is a wall of pictures that says what was watched: a picture is printed in blue,
+  like a cyanotype, up to the minute where the video stopped, and stays in colour where there is
+  something left to see. It opens on the video you left unfinished last, then what is downloading
+  (progress, speed and time left, live) and what was never started; what was watched waits at the
+  bottom, with the room it takes. On the side, the lists and the channels, with what is left to
+  watch in each, and a search by title or channel.
 - **The player** resumes where the video stopped, on whichever device it is opened. Subtitles when
   MeTube has them, speed, repeat, picture in picture, full screen, AirPlay where the browser
   offers it, and the system's media keys. Links to the original page and to the channel.
-- **Favourites**, per person, with their own row and list.
+- **It goes on while you browse**: back in the library, a video that plays moves to a corner of the
+  page (a bar at the bottom on a phone), and its picture turns blue as it goes.
+- **Favourites**, per person, with their own list. A favourite keeps its colours once watched.
 - **At the end of a video**: keep it, watch it again, delete it from MeTube, or play the next one.
   *Keep* has the focus, so Enter never deletes by accident.
 - **Add** a video or a playlist by pasting its link. `/?add=<link>` opens the same sheet, for a
@@ -127,5 +132,5 @@ is no build step. `CLAUDE.md` holds the rules an agent follows here, `MEMORY.md`
 
 ## License
 
-MIT. Not affiliated with MeTube or YouTube. The fonts (Instrument Serif, Space Grotesk, JetBrains
-Mono) are under the SIL Open Font License, in `public/fonts/OFL.txt`.
+MIT. Not affiliated with MeTube or YouTube. The font, Familjen
+Grotesk, is under the SIL Open Font License, in `public/fonts/OFL.txt`.

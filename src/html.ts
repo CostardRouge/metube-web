@@ -24,16 +24,15 @@ export function shell(s: Shell): string {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MeTube</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#f4f0e7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#16130e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#061a30" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="MeTube">
 <link rel="icon" href="${s.asset("icons/icon.svg")}" type="image/svg+xml">
 <link rel="icon" href="${s.asset("icons/favicon-32.png")}" sizes="32x32" type="image/png">
 <link rel="icon" href="${s.asset("icons/favicon-16.png")}" sizes="16x16" type="image/png">
 <link rel="apple-touch-icon" href="${s.asset("icons/apple-touch-icon.png")}">
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
-<link rel="preload" href="/assets/fonts/space-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${s.asset("app.css")}">
 <script type="module" src="/assets/app.js"></script>
 </head>
