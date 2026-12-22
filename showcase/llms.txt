@@ -1,0 +1,23 @@
+# MeTube Web
+
+> A watching room for a self-hosted MeTube, in the browser: what MeTube downloaded, by channel, ready to play, with what to resume and what is still downloading. Free, MIT-licensed, self-hosted as one Docker container.
+
+MeTube (github.com/alexta69/metube) downloads videos to a server at home; its own page is made for downloading. MeTube Web is the page for watching. Its look, "Cyanotype", carries the information: a picture is printed in Prussian blue up to the minute where the video stopped, and stays in colour where there is something left to see; a download is colour arriving on yellow-green unexposed paper; a favourite keeps its colours once watched.
+
+It resumes a video on any device, keeps it playing in a corner while one browses, repeats, has favourites and positions per person, subtitles when MeTube saved them, speed, picture in picture and keyboard shortcuts. At the end of a video it asks whether to keep it, watch it again, delete it from the server or play the next one. English and French, light and dark, installable on a phone, where it opens without a network on the library as it was last read (videos need the connection).
+
+The server is Node.js with no dependency, running TypeScript directly, with no build step. MeTube stays the source of truth: only positions, favourites and channel names are kept, in one file. It talks to the MeTube it is given and to YouTube (thumbnails, channel names), and to nobody else.
+
+Important: the pages have no sign-in of their own. They must be served behind the authentication that already guards MeTube, with no published port.
+
+## Pages
+
+- [Showcase, English](https://costardrouge.github.io/metube-web/): what it does, why it is blue, how to install it; every video, channel and picture shown is made up
+- [Showcase, French](https://costardrouge.github.io/metube-web/fr/): the same page in French
+
+## Source
+
+- [Repository](https://github.com/CostardRouge/metube-web): the source code
+- [README](https://github.com/CostardRouge/metube-web#readme): settings, keyboard shortcuts, deployment
+- [Changelog](https://github.com/CostardRouge/metube-web/blob/main/CHANGELOG.md): what each release brought
+- [MeTube Sender](https://costardrouge.github.io/metube-extension/): the Chrome extension that sends videos to MeTube

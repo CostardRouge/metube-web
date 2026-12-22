@@ -6,8 +6,9 @@
     "start": "node src/server.ts",
     "dev": "node --watch --env-file-if-exists=.env src/server.ts",
     "demo": "METUBE_URL=demo node --watch src/server.ts",
+    "showcase": "node scripts/showcase.ts --serve",
     "typecheck": "tsc",
-    "lint": "biome lint src test scripts public",
+    "lint": "biome lint src test scripts public showcase",
     "test": "node --test \"test/**/*.test.ts\"",
     "check": "npm run lint && npm run typecheck && npm test"
   },
