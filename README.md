@@ -134,7 +134,7 @@ is no build step. `CLAUDE.md` holds the rules an agent follows here, `MEMORY.md`
 
 `showcase/` is the project's presentation page, in English and French. `npm run showcase` puts it
 together in `_site/` and serves it at http://localhost:4330; the *Pages* workflow publishes the
-same folder on GitHub Pages, once the repository is public.
+same folder at https://costardrouge.github.io/metube-web/.
 
 ## License
 
