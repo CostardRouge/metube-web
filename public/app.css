@@ -241,6 +241,7 @@ dialog.sheet dd { margin: 0; }
 .stage-top .btn { font-size: 17px; }
 .stage-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0 32px; padding: 0 32px 64px; max-width: 1760px; margin: 0 auto; }
 .slot { aspect-ratio: 16 / 9; max-height: calc(100dvh - 230px); width: 100%; background: #000; }
+.stage.pulled .slot { background: none; }
 /* What the browser's own controls do not have, right under them */
 .player-bar { display: flex; align-items: center; gap: 8px; padding-top: 14px; }
 .player-bar .spacer { flex: 1; }

@@ -50,6 +50,25 @@ test("a drawn cover is the same for the same id, and differs from another's", ()
   assert.match(coverSvg("x"), /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 320 180"/);
 });
 
+test("a finger pulls the video down to its corner, and the page keeps its scroll", async () => {
+  const player = await readFile(join(root, "public", "player.js"), "utf8");
+  // The wiring only, as above. A passive listener could not take the first move from the scroll.
+  assert.match(player, /addEventListener\("touchmove", [\s\S]*?\}, \{ passive: false \}\);/);
+  assert.match(player, /dy <= Math\.abs\(touch\.clientX - drag\.x\) \|\| !event\.cancelable/);
+  assert.match(player, /window\.scrollY > 0/);
+});
+
+test("the button for the floating window shows only where the window exists", async () => {
+  const player = await readFile(join(root, "public", "player.js"), "utf8");
+  // An installed app on an iPhone claims `pictureInPictureEnabled` and has no window.
+  assert.match(player, /video\.webkitSupportsPresentationMode\("picture-in-picture"\)/);
+  assert.match(player, /pip\.hidden = !floats\(video\)/);
+  assert.match(player, /addEventListener\("loadedmetadata", s\.paint\)/);
+  // A window the browser opened by itself must not open the video's page when it closes.
+  assert.match(player, /set\("enterpictureinpicture", /);
+  assert.match(player, /on === s && !alone && !stage/);
+});
+
 test("the video in its corner opens again from its picture, and from the floating window", async () => {
   const player = await readFile(join(root, "public", "player.js"), "utf8");
   const css = await readFile(join(root, "public", "app.css"), "utf8");

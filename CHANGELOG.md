@@ -18,11 +18,17 @@ in alphabetical order.
   the page (a bar at the bottom on a phone), with pause, repeat and close. Its
   picture or its title takes you back to it without a cut, and so does "back to
   tab" in the browser's picture in picture window.
+- On a touch screen, pull the video down with a finger to send it to its corner,
+  paused or not. Let go too early and it goes back to its place.
+- In Chrome and the browsers built on it, on a computer, a video that plays can
+  float above the other windows by itself when you change tab. The browser asks
+  first.
 - It opens without a network: the library as it was last read, with its pictures,
   says it is offline and catches up by itself. Videos still need the connection;
   one that is cut offers to go on from where it stopped.
 - "Install the app" in the ⋯ menu, where the browser allows it, and how to do it
   on an iPhone.
+- A link to the project on GitHub, in the ⋯ menu.
 - A red arrow after a video's title opens the original page, on YouTube or
   wherever it comes from. The channel's name, now under the title, opens the
   channel on YouTube.
