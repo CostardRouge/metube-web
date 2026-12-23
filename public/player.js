@@ -27,6 +27,15 @@ function travel(node, from) {
 
 /** Is `video` in the system's floating window? Safari on an iPhone only knows its own way to say it. */
 const floating = (video) => document.pictureInPictureElement === video || video.webkitPresentationMode === "picture-in-picture";
+/**
+ * Can this video leave for the system's floating window? Safari answers for the
+ * video itself, once it is loaded. An app on an iPhone's home screen has no such
+ * window, though `pictureInPictureEnabled` still says yes there (WebKit 303885).
+ */
+function floats(video) {
+  if (typeof video.webkitSupportsPresentationMode !== "function") return document.pictureInPictureEnabled === true;
+  return video.readyState > 0 ? video.webkitSupportsPresentationMode("picture-in-picture") : navigator.standalone !== true;
+}
 function land(video) {
   if (document.pictureInPictureElement === video) document.exitPictureInPicture().catch(() => {});
   else if (floating(video)) video.webkitSetPresentationMode("inline");
@@ -73,6 +82,7 @@ export function createPlayer(page) {
       favourite: item.favourite === true,
       watched: item.progress?.watched === true,
       ended: false,
+      alone: false, // floating by the browser's own doing
       position: () => ({ position: video.currentTime, duration: Number.isFinite(video.duration) ? video.duration : 0 }),
       toggle: () => (video.paused ? video.play().catch(() => {}) : video.pause()),
       seek: (delta) => {
@@ -150,6 +160,7 @@ export function createPlayer(page) {
       save(true);
       s.paint();
     });
+    video.addEventListener("loadedmetadata", s.paint);
     video.addEventListener("seeked", () => save(true));
     video.addEventListener("play", () => {
       screen.querySelector(".ended")?.remove();
@@ -158,8 +169,11 @@ export function createPlayer(page) {
     // Out of the floating window. Its "back to tab" leaves the video playing: from
     // the library, that means its page. Its cross pauses the video, perhaps just
     // after this event, hence the short wait: it then stays in its corner.
+    // A window the browser opened by itself closes by itself: nobody asked for the page.
     const landed = () => setTimeout(() => {
-      if (on === s && !stage && !floating(video) && !video.paused) page.go(`/watch/${item.id}`);
+      const alone = s.alone;
+      if (!floating(video)) s.alone = false;
+      if (on === s && !alone && !stage && !floating(video) && !video.paused) page.go(`/watch/${item.id}`);
     }, 150);
     video.addEventListener("leavepictureinpicture", landed);
     video.addEventListener("webkitpresentationmodechanged", landed);
@@ -214,6 +228,15 @@ export function createPlayer(page) {
       };
       set("seekbackward", (d) => s.seek(-(d.seekOffset ?? 10)));
       set("seekforward", (d) => s.seek(d.seekOffset ?? 10));
+      // The tab is left while the video plays: Chrome and its kin then let it float by
+      // itself, once the person agreed, and take it back when the tab returns.
+      set("enterpictureinpicture", () => {
+        if (on !== s) return;
+        s.alone = true;
+        video.requestPictureInPicture().catch(() => {
+          s.alone = false;
+        });
+      });
       set("nexttrack", s.next[0] ? () => page.go(`/watch/${s.next[0].id}`) : null);
     };
 
@@ -424,7 +447,6 @@ export function createPlayer(page) {
     const goNext = () => s.next[0] && page.go(`/watch/${s.next[0].id}`);
     const actions = itemActions({ open: s.again, after: async (deleted) => (deleted ? page.gone(deleted) : page.refresh()) });
 
-    const pip = document.pictureInPictureEnabled || typeof video.webkitSetPresentationMode === "function";
     const togglePip = () => {
       if (floating(video)) land(video);
       else if (video.webkitSetPresentationMode && !document.pictureInPictureEnabled) video.webkitSetPresentationMode("picture-in-picture");
@@ -433,7 +455,9 @@ export function createPlayer(page) {
 
     const repeat = h("button", { class: "btn toggle", type: "button", "aria-label": t("repeat"), title: t("repeat"), onclick: s.repeat }, icon("repeat"), h("span", { class: "wide" }, t("repeat")));
     const heart = h("button", { class: "btn toggle", type: "button", "aria-label": t("favourite"), title: t("favourite"), onclick: () => setFavourite(!s.favourite) });
+    const pip = h("button", { class: "btn square", type: "button", "aria-label": t("pip"), title: t("pip"), onclick: togglePip }, icon("pip"));
     here.paint = () => {
+      pip.hidden = !floats(video);
       repeat.setAttribute("aria-pressed", String(video.loop));
       heart.setAttribute("aria-pressed", String(s.favourite));
       heart.replaceChildren(icon(s.favourite ? "heartOn" : "heart"), h("span", { class: "wide" }, t("favourite")));
@@ -453,7 +477,7 @@ export function createPlayer(page) {
       repeat,
       h("span", { class: "spacer" }),
       speed,
-      pip ? h("button", { class: "btn square", type: "button", "aria-label": t("pip"), title: t("pip"), onclick: togglePip }, icon("pip")) : null,
+      pip,
       h("button", { class: "btn square", type: "button", "aria-label": t("actionsFor", item.title), "aria-haspopup": "menu", onclick: (event) => openMenu(event.currentTarget, () => itemMenu({ ...item, favourite: s.favourite, progress: { position: video.currentTime, duration: video.duration || 0, watched: s.watched, lastPlayed: 0 } }, actions)) }, icon("more")),
     ];
     const bar = h("div", { class: "player-bar", role: "group", "aria-label": t("playerControls") }, tools);
@@ -510,7 +534,7 @@ export function createPlayer(page) {
       m: () => { video.muted = !video.muted; },
       f: () => (document.fullscreenElement ? document.exitFullscreen() : (video.requestFullscreen?.() ?? video.webkitEnterFullscreen?.())),
       c: captions,
-      p: () => pip && togglePip(),
+      p: () => floats(video) && togglePip(),
       r: s.repeat,
       h: () => setFavourite(!s.favourite),
       n: goNext,

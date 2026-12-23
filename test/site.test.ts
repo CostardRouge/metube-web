@@ -58,6 +58,17 @@ test("a finger pulls the video down to its corner, and the page keeps its scroll
   assert.match(player, /window\.scrollY > 0/);
 });
 
+test("the button for the floating window shows only where the window exists", async () => {
+  const player = await readFile(join(root, "public", "player.js"), "utf8");
+  // An installed app on an iPhone claims `pictureInPictureEnabled` and has no window.
+  assert.match(player, /video\.webkitSupportsPresentationMode\("picture-in-picture"\)/);
+  assert.match(player, /pip\.hidden = !floats\(video\)/);
+  assert.match(player, /addEventListener\("loadedmetadata", s\.paint\)/);
+  // A window the browser opened by itself must not open the video's page when it closes.
+  assert.match(player, /set\("enterpictureinpicture", /);
+  assert.match(player, /on === s && !alone && !stage/);
+});
+
 test("the video in its corner opens again from its picture, and from the floating window", async () => {
   const player = await readFile(join(root, "public", "player.js"), "utf8");
   const css = await readFile(join(root, "public", "app.css"), "utf8");
