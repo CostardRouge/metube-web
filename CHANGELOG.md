@@ -18,6 +18,8 @@ in alphabetical order.
   the page (a bar at the bottom on a phone), with pause, repeat and close. Its
   picture or its title takes you back to it without a cut, and so does "back to
   tab" in the browser's picture in picture window.
+- On a touch screen, pull the video down with a finger to send it to its corner,
+  paused or not. Let go too early and it goes back to its place.
 - It opens without a network: the library as it was last read, with its pictures,
   says it is offline and catches up by itself. Videos still need the connection;
   one that is cut offers to go on from where it stopped.

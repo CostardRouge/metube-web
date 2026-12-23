@@ -42,6 +42,7 @@ export function createPlayer(page) {
   document.body.append(tv);
   let on = null; // the video in hand
   let stage = null; // the page it is watched on
+  let pulled = false; // pulled down by hand: to its corner even when paused
 
   // ---- the video
 
@@ -217,11 +218,106 @@ export function createPlayer(page) {
     };
 
     on = s;
+    pull(s);
     tv.replaceChildren(screen, dock);
     tv.hidden = false;
     s.paint();
     mediaKeys();
     return s;
+  }
+
+  /** Where the picture sits once docked, read without showing it there. */
+  function corner(screen) {
+    const placed = tv.style.cssText;
+    tv.classList.add("docked");
+    for (const name of ["left", "top", "width", "height"]) tv.style.removeProperty(name);
+    const box = screen.getBoundingClientRect();
+    tv.classList.remove("docked");
+    tv.style.cssText = placed;
+    return box;
+  }
+
+  /**
+   * A finger pulls the video down to its corner: it follows, shrinking on the
+   * way, and goes there when let go far enough or fast enough, else returns to
+   * its place. Touch events, not pointer events: only their first move can still
+   * be taken from the page's scroll, and Safari has no `touch-action: pan-up`.
+   */
+  function pull(s) {
+    const { screen, video } = s;
+    let drag = null;
+    const shape = (dy) => {
+      const { from, to } = drag;
+      const way = to.top + to.height / 2 - (from.top + from.height / 2);
+      const p = Math.min(1, Math.max(0, dy / way));
+      const scale = 1 + (to.width / from.width - 1) * p;
+      const x = (to.left + to.width / 2 - (from.left + from.width / 2)) * p;
+      return { p, transform: `translate(${x}px, ${way * p}px) scale(${scale})` };
+    };
+    const fade = (value) => {
+      const page = document.querySelector(".stage");
+      page?.style.setProperty("opacity", String(value));
+      page?.classList.toggle("pulled", value < 1);
+    };
+    const back = () => {
+      const { transform } = screen.style;
+      drag = null;
+      screen.style.removeProperty("transform");
+      fade(1);
+      if (transform && !calm.matches) screen.animate([{ transform }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
+    };
+    screen.addEventListener("touchstart", (event) => {
+      if (drag?.to) back();
+      drag = null;
+      const touch = event.touches[0];
+      // Still on its way to its place: it is caught there.
+      for (const move of screen.getAnimations()) move.cancel();
+      const box = screen.getBoundingClientRect();
+      // Not over the browser's own bar at the bottom of the picture, nor while the page is scrolled or zoomed.
+      if (!stage || event.touches.length > 1 || s.ended || video.error || document.fullscreenElement || window.scrollY > 0 || (window.visualViewport?.scale ?? 1) > 1.01 || touch.clientY > box.bottom - 48) return;
+      drag = { x: touch.clientX, y: touch.clientY, from: box, to: null, trail: [] };
+    }, { passive: true });
+    screen.addEventListener("touchmove", (event) => {
+      if (!drag) return;
+      if (event.touches.length > 1) {
+        if (drag.to) back();
+        drag = null;
+        return;
+      }
+      const touch = event.touches[0];
+      const dy = touch.clientY - drag.y;
+      if (!drag.to) {
+        // The first move says what the finger wants: down is ours, the rest is the page's or the player's.
+        if (dy <= Math.abs(touch.clientX - drag.x) || !event.cancelable) {
+          drag = null;
+          return;
+        }
+        drag.to = corner(screen);
+        screen.querySelector(".chip")?.remove();
+      }
+      event.preventDefault();
+      drag.trail = [...drag.trail.filter((point) => event.timeStamp - point.at < 100), { at: event.timeStamp, y: touch.clientY }];
+      const { p, transform } = shape(dy);
+      drag.p = p;
+      screen.style.setProperty("transform", transform);
+      fade(1 - p * 0.9);
+    }, { passive: false });
+    const drop = (event) => {
+      if (!drag?.to) {
+        drag = null;
+        return;
+      }
+      const [first] = drag.trail;
+      const latest = drag.trail.at(-1);
+      const speed = first && latest.at > first.at && event.timeStamp - latest.at < 100 ? (latest.y - first.y) / (latest.at - first.at) : 0;
+      if (event.type === "touchcancel" || speed < -0.2 || (drag.p < 0.25 && speed < 0.6)) return back();
+      event.preventDefault();
+      drag = null;
+      pulled = true;
+      page.home();
+    };
+    screen.addEventListener("touchend", drop);
+    screen.addEventListener("touchcancel", drop);
   }
 
   const short = (title) => (title.length > 48 ? `${title.slice(0, 47)}…` : title);
@@ -457,12 +553,15 @@ export function createPlayer(page) {
 
   return {
     mount,
-    /** Back to the library: a video that plays goes to its corner, one that is stopped is put away. */
+    /** Back to the library: a video that plays, or that a finger pulled down, goes to its corner; one that is stopped is put away. */
     leave() {
       const from = on?.screen.getBoundingClientRect();
+      const kept = pulled && !on?.ended;
+      pulled = false;
       leaveStage();
       if (!on) return;
-      if (on.video.paused || on.video.error) return stop();
+      on.screen.style.removeProperty("transform");
+      if ((on.video.paused && !kept) || on.video.error) return stop();
       live.id = on.item.id;
       live.at = on.video.duration ? on.video.currentTime / on.video.duration : 0;
       on.video.controls = false;
