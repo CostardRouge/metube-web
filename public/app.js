@@ -9,6 +9,8 @@ import { installer, recall, remember } from "./offline.js";
 import { createPlayer } from "./player.js";
 import { boot, closeMenu, h, icon, mark, openMenu, paintBar, problem, sheet, t, toast } from "./ui.js";
 
+const REPOSITORY = "https://github.com/CostardRouge/metube-web";
+
 const app = document.getElementById("app");
 const state = { library: null, etag: null, away: null, filter: { kind: "all" }, query: "", sort: ["recent", "name", "count"].includes(localStorage.getItem("sort")) ? localStorage.getItem("sort") : "recent" };
 let view = null; // { kind: "library", rail, main, search } | { kind: "stage", id }
@@ -94,6 +96,7 @@ function settingsMenu(anchor) {
     h("button", { type: "button", onclick: () => { closeMenu(); shortcutsSheet(); } }, icon("keyboard"), t("shortcuts")),
     install ? h("button", { type: "button", onclick: () => { closeMenu(); install(); } }, icon("download"), t("install")) : null,
     boot.metubeUrl ? h("a", { href: boot.metubeUrl, target: "_blank", rel: "noreferrer noopener", onclick: closeMenu }, icon("external"), t("openMeTube")) : null,
+    h("a", { href: REPOSITORY, target: "_blank", rel: "noreferrer noopener", onclick: closeMenu }, icon("external"), t("openRepository")),
     h("hr"),
     h("div", { class: "about" }, `MeTube Web ${boot.version} « ${boot.codename} »`, boot.demo ? h("div", {}, t("demoNote")) : null),
   ]);

@@ -23,6 +23,7 @@ in alphabetical order.
   one that is cut offers to go on from where it stopped.
 - "Install the app" in the ⋯ menu, where the browser allows it, and how to do it
   on an iPhone.
+- A link to the project on GitHub, in the ⋯ menu.
 - A red arrow after a video's title opens the original page, on YouTube or
   wherever it comes from. The channel's name, now under the title, opens the
   channel on YouTube.
