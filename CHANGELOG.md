@@ -30,8 +30,10 @@ in alphabetical order.
   on an iPhone.
 - A link to the project on GitHub, in the ⋯ menu.
 - A red arrow after a video's title opens the original page, on YouTube or
-  wherever it comes from. The channel's name, now under the title, opens the
-  channel on YouTube.
+  wherever it comes from.
+- The channel's name, under the title, lists its videos in your library while
+  the one you watch goes on in its corner. The small red arrow beside it opens
+  the channel on YouTube.
 
 ### Changed
 

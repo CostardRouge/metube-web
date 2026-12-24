@@ -116,7 +116,8 @@ function cardOf(item, actions, lead, used) {
   return entry.node;
 }
 
-const filterHref = (filter) => (filter.kind === "all" ? "/" : filter.kind === "channel" ? `/?c=${encodeURIComponent(filter.name)}` : `/?f=${filter.kind}`);
+/** The address of a list. */
+export const filterHref = (filter) => (filter.kind === "all" ? "/" : filter.kind === "channel" ? `/?c=${encodeURIComponent(filter.name)}` : `/?f=${filter.kind}`);
 
 /** The rail: the lists, then the channels in the chosen order, each with what is left to watch. */
 export function renderRail(rail, state, actions) {

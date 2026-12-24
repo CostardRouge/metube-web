@@ -6,7 +6,7 @@
 // media keys, and asks what to do with it once it has been watched to the end.
 
 import { api } from "./api.js";
-import { itemActions, itemMenu, live, printLive, standing, thumb } from "./library.js";
+import { filterHref, itemActions, itemMenu, live, printLive, standing, thumb } from "./library.js";
 import { channelName, clock, facts, h, icon, openMenu, problem, t, toast } from "./ui.js";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -482,10 +482,12 @@ export function createPlayer(page) {
     ];
     const bar = h("div", { class: "player-bar", role: "group", "aria-label": t("playerControls") }, tools);
 
-    // Out to where the video comes from, and to its channel. The sound does not follow twice.
+    // A red arrow leaves for where the video comes from, or for its channel's page: the sound does not
+    // follow twice. The channel's name stays here, on its videos, and the video goes on in its corner.
     const away = (href, attrs, ...children) => h("a", { href, target: "_blank", rel: "noreferrer noopener", onclick: () => video.pause(), ...attrs }, ...children);
-    const source = /^https?:\/\//i.test(item.source) ? away(item.source, { class: "source", "aria-label": t("openSource", item.host ?? t("otherChannel")), title: t("openSource", item.host ?? t("otherChannel")) }, icon("out", 18)) : null;
-    const channel = item.channelUrl ? away(item.channelUrl, { title: t("openChannel", channelName(item)) }, channelName(item), icon("out", 16)) : channelName(item);
+    const arrow = (href, label, size, name = "source") => away(href, { class: name, "aria-label": label, title: label }, icon("out", size));
+    const source = /^https?:\/\//i.test(item.source) ? arrow(item.source, t("openSource", item.host ?? t("otherChannel")), 18) : null;
+    const channel = h("p", { class: "stage-channel" }, h("a", { href: filterHref({ kind: "channel", name: item.channel }), "data-link": true, title: t("channelHere", channelName(item)) }, channelName(item)), item.channelUrl ? arrow(item.channelUrl, t("openChannel", channelName(item)), 15, "source small") : null);
 
     const aside = h("aside", { class: "next", "aria-label": t("upNext") });
     here.fill = () => {
@@ -495,7 +497,7 @@ export function createPlayer(page) {
     };
     here.fill();
 
-    frame.append(h("div", { class: "stage-body" }, h("div", {}, slot, bar, h("section", { class: "stage-info" }, h("h1", { tabindex: "-1" }, item.title, source ? ["\u00a0", source] : null), h("p", { class: "stage-channel" }, channel), h("p", { class: "facts" }, facts(item)))), aside));
+    frame.append(h("div", { class: "stage-body" }, h("div", {}, slot, bar, h("section", { class: "stage-info" }, h("h1", { tabindex: "-1" }, item.title, source ? ["\u00a0", source] : null), channel, h("p", { class: "facts" }, facts(item)))), aside));
     document.title = `${item.title} · MeTube`;
 
     // ---- the video over its slot
