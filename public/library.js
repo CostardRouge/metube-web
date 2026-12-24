@@ -119,12 +119,12 @@ function cardOf(item, actions, lead, used) {
 /** The address of a list. */
 export const filterHref = (filter) => (filter.kind === "all" ? "/" : filter.kind === "channel" ? `/?c=${encodeURIComponent(filter.name)}` : `/?f=${filter.kind}`);
 
-/** The rail: the lists, then the channels in the chosen order, each with what is left to watch. */
-export function renderRail(rail, state, actions) {
+/** The rail: the lists, then the channels in the chosen order, each with what is left to watch. Beside a video, the current one is the list it was opened from. */
+export function renderRail(rail, state, actions, { watching = false } = {}) {
   const { library, filter, sort } = state;
   const link = (target, label, n, { title = null, spent = false } = {}) => {
     const current = target.kind === filter.kind && (target.kind !== "channel" || target.name === filter.name);
-    return h("a", { href: filterHref(target), "data-link": true, "aria-current": current ? "page" : null, class: spent ? "spent" : null, title }, h("span", {}, label), n ? h("i", {}, String(n)) : null);
+    return h("a", { href: filterHref(target), "data-link": true, "aria-current": current ? (watching ? "true" : "page") : null, class: spent ? "spent" : null, title }, h("span", {}, label), n ? h("i", {}, String(n)) : null);
   };
   const byId = new Map(library.items.map((i) => [i.id, i]));
   const left = (channel) => channel.ids.filter((id) => byId.get(id)?.state === "done" && !isWatched(byId.get(id))).length;

@@ -2,7 +2,7 @@
    Prussian blue where it was watched and stays in colour where it is left to
    see; a download is colour arriving on unexposed paper, a yellow-green that
    means "not there yet" and nothing else. The page is white, its ink the same
-   blue; the stage, where a video plays, is the night of that blue. One family,
+   blue, and the dark tone is the night of that blue. One family,
    Familjen Grotesk, served from /assets/fonts (the CSP allows 'self' only).
    Pictures have square corners, controls are pills, 44 px at least.
    No inline style anywhere: the CSP forbids it. */
@@ -35,7 +35,7 @@
 
 /* Dark: the device's tone unless this browser chose light, or chosen here
    (data-theme on <html>, written by the server from the theme cookie). The
-   stage, and the video itself wherever it lies, are always dark. The two
+   video itself, over its page or in its corner, is always dark. The two
    blocks hold the same values; test/tokens.test.ts holds them together. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -59,8 +59,7 @@
 }
 
 :root[data-theme="dark"],
-.tv,
-.stage {
+.tv {
   --paper: #061a30;
   --card: #0c2745;
   --well: #12324f;
@@ -109,11 +108,14 @@ svg.i .f { fill: currentColor; stroke: none; }
 kbd { font: 600 13px/1 var(--sans); border-radius: 5px; padding: 5px 8px; color: var(--ink); background: var(--well); }
 
 /* The shell: a bar that stays, the rail, the wall */
-.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; height: 76px; padding: 0 32px 0 28px; background: var(--paper); }
-.brand { display: flex; align-items: center; gap: 10px; width: calc(var(--rail) - 28px); min-height: 44px; flex: none; }
+.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; height: 76px; padding: 0 32px 0 16px; background: var(--paper); }
+.top-start { display: flex; align-items: center; gap: 6px; flex: none; min-width: calc(var(--rail) - 2px); }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; flex: none; }
 .brand svg { width: 38px; height: 38px; }
 .brand b { font: 700 27px/1 var(--sans); letter-spacing: -0.035em; }
 .brand small { font-size: 13px; color: var(--muted); }
+.back { min-width: 0; max-width: 260px; padding: 0 18px 0 14px; }
+.back span { overflow: hidden; text-overflow: ellipsis; }
 .search { position: relative; flex: 1; max-width: 560px; display: flex; align-items: center; }
 .search svg { position: absolute; left: 18px; pointer-events: none; }
 .search input { width: 100%; height: 48px; padding: 0 48px 0 50px; border-radius: 99px; border: 0; background: var(--well); font-size: 17px; }
@@ -124,7 +126,12 @@ kbd { font: 600 13px/1 var(--sans); border-radius: 5px; padding: 5px 8px; color:
 .top-end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 
 .layout { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); align-items: start; }
-.rail { position: sticky; top: 76px; height: calc(100dvh - 76px); overflow-y: auto; padding: 4px 12px 100px 16px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+/* Folded, it slides off the left edge and out of the keyboard's way */
+[data-rail="closed"] .layout { grid-template-columns: 0 minmax(0, 1fr); }
+[data-rail="closed"] .rail { transform: translateX(-100%); visibility: hidden; }
+.layout.sliding { transition: grid-template-columns 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sliding .rail { transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.24s; }
+.rail { width: var(--rail); position: sticky; top: 76px; height: calc(100dvh - 76px); overflow-y: auto; padding: 4px 12px 100px 16px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .rail h2 { display: flex; align-items: center; justify-content: space-between; font: 700 20px/1 var(--sans); letter-spacing: -0.025em; padding-left: 12px; margin: 18px 0 4px; min-height: 44px; }
 .rail h2 button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; height: 44px; padding: 0 12px; border-radius: 99px; font: 500 14px/1 var(--sans); letter-spacing: 0; color: var(--muted); }
 .rail h2 button:hover { background: var(--well); color: var(--ink); }
@@ -136,10 +143,13 @@ kbd { font: 600 13px/1 var(--sans); border-radius: 5px; padding: 5px 8px; color:
 .rail a:hover { background: var(--well); }
 .rail a[aria-current="page"] { background: var(--btn); color: var(--btn-ink); font-weight: 600; }
 .rail a[aria-current="page"] i { color: inherit; }
+/* Beside a video: the list it was opened from */
+.rail a[aria-current="true"] { background: var(--well); font-weight: 600; }
 .rail a:focus-visible, .rail h2 button:focus-visible { outline-offset: -3px; }
 /* A video that moves up the wall must not take the page with it */
 main { min-width: 0; padding: 6px 32px 120px 28px; outline: none; overflow-anchor: none; }
 body:has(.tv.docked) main { padding-bottom: 350px; }
+[data-view="stage"] main { padding: 0; }
 
 /* The picture: printed in blue up to --p, in colour after it */
 .thumb { --p: 0; position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: var(--print); isolation: isolate; }
@@ -234,13 +244,10 @@ dialog.sheet dd { margin: 0; }
 .toast button:focus-visible { outline: 3px solid currentColor; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 
-/* The stage: night falls, the video takes the room */
-.stage { min-height: 100dvh; background: var(--paper); color: var(--ink); animation: night 0.4s ease; }
-@keyframes night { from { background: transparent; } }
-.stage-top { display: flex; align-items: center; height: 64px; padding: 0 14px; }
-.stage-top .btn { font-size: 17px; }
-.stage-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0 32px; padding: 0 32px 64px; max-width: 1760px; margin: 0 auto; }
-.slot { aspect-ratio: 16 / 9; max-height: calc(100dvh - 230px); width: 100%; background: #000; }
+/* The stage: the video takes the room, between the bar and the rail */
+.stage { container: stage / inline-size; min-height: calc(100dvh - 76px); }
+.stage-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0 32px; padding: 6px 32px 64px; max-width: 1760px; margin: 0 auto; }
+.slot { aspect-ratio: 16 / 9; max-height: calc(100dvh - 248px); width: 100%; background: #000; }
 .stage.pulled .slot { background: none; }
 /* What the browser's own controls do not have, right under them */
 .player-bar { display: flex; align-items: center; gap: 8px; padding-top: 14px; }
@@ -305,9 +312,18 @@ dialog.sheet dd { margin: 0; }
 
 @media (min-width: 961px) and (max-width: 1240px) {
   :root { --rail: 224px; }
+}
+/* What the rail leaves to the stage decides, not the window */
+@container stage (max-width: 1240px) {
   .stage-body { grid-template-columns: minmax(0, 1fr) 280px; }
   .next a { grid-template-columns: 110px minmax(0, 1fr); }
   .stage-info h1 { font-size: 32px; }
+}
+@container stage (max-width: 940px) {
+  .stage-body { display: block; }
+  .next { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0 24px; padding-top: 34px; }
+  .next h2 { grid-column: 1 / -1; }
+  .next a { grid-template-columns: 148px minmax(0, 1fr); }
 }
 
 /* Narrow screens: the rail becomes a strip of pills under the bar */
@@ -316,18 +332,26 @@ dialog.sheet dd { margin: 0; }
   .top-end { gap: 2px; }
   .top .btn.primary { width: 48px; height: 48px; padding: 0; }
   .top .btn.square { background: none; margin-right: -8px; }
-  .brand { width: 44px; }
+  .top-start { gap: 0; min-width: 44px; }
+  /* No room for both: beside a video the arrow takes the logo's place */
+  [data-view="stage"] .brand { display: none; }
+  .top .back { width: 44px; padding: 0; flex: none; background: none; margin-left: -10px; }
+  .back span { display: none; }
+  .top .btn.fold { margin: 0 0 0 -11px; }
+  /* In the library the strip is always there */
+  [data-view="library"] .fold { display: none; }
   .brand b, .brand small, .search kbd, .btn .wide { display: none; }
   .search input { padding: 0 12px 0 46px; }
   .search svg { left: 15px; }
   .layout { display: block; }
-  .rail { position: static; height: auto; display: flex; gap: 8px; overflow: auto hidden; padding: 8px 14px 12px; scrollbar-width: none; }
+  .rail, [data-rail="closed"] .rail { width: auto; position: static; transform: none; visibility: visible; height: auto; display: flex; gap: 8px; overflow: auto hidden; padding: 8px 14px 12px; scrollbar-width: none; }
+  [data-view="stage"][data-rail="closed"] .rail { display: none; }
   .rail h2 { display: none; }
   .rail a { flex: none; gap: 7px; padding: 0 15px; background: var(--well); }
   .rail a span { flex: none; max-width: 200px; }
   main { padding: 0 14px 110px; }
-  .stage-top { height: 52px; padding: 0; }
-  .stage-body { display: block; padding: 0 0 48px; }
+  .stage { min-height: 0; }
+  .stage-body { display: block; padding: 6px 0 48px; }
   .slot { max-height: none; }
   .player-bar { padding: 12px 14px 0; }
   .player-bar .toggle { width: 48px; padding: 0; }

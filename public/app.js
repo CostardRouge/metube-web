@@ -13,7 +13,7 @@ const REPOSITORY = "https://github.com/CostardRouge/metube-web";
 
 const app = document.getElementById("app");
 const state = { library: null, etag: null, away: null, filter: { kind: "all" }, query: "", sort: ["recent", "name", "count"].includes(localStorage.getItem("sort")) ? localStorage.getItem("sort") : "recent" };
-let view = null; // { kind: "library", rail, main, search } | { kind: "stage", id }
+let view = null; // { kind: "library", path } | { kind: "stage", id }
 let last = { path: "/", y: 0 }; // where the library was when a video was opened
 let timer = null;
 
@@ -37,7 +37,6 @@ function go(path, { replace = false } = {}) {
 const player = createPlayer({
   go,
   home: () => go(last.path),
-  back: () => last.path,
   item: (id) => state.library?.items.find((i) => i.id === id) ?? null,
   refresh: () => refresh(true),
   draw,
@@ -69,8 +68,6 @@ actions.sort = (sort) => {
   draw();
 };
 
-// ---- the library view
-
 function settingsMenu(anchor) {
   const theme = document.documentElement.dataset.theme ?? "system";
   const pick = (name, value, label, current) =>
@@ -83,7 +80,7 @@ function settingsMenu(anchor) {
       if (name === "lang") return location.reload();
       if (value === "system") delete document.documentElement.dataset.theme;
       else document.documentElement.dataset.theme = value;
-      paintBar(false);
+      paintBar();
       closeMenu();
     } }, label);
   const install = installer(installSheet);
@@ -107,43 +104,86 @@ function installSheet() {
   return sheet((dialog) => h("div", {}, h("h2", {}, t("install")), h("p", {}, t("installBody")), h("footer", {}, h("button", { class: "btn primary", type: "button", autofocus: true, onclick: () => dialog.close("") }, t("close")))));
 }
 
+// ---- the shell: the header and the rail stay, the page beside them changes
+
+const search = h("input", { type: "search", placeholder: t("search"), "aria-label": t("search"), autocomplete: "off", spellcheck: "false", enterkeyhint: "search" });
+const rail = h("nav", { class: "rail", id: "rail", "aria-label": t("library") });
+const main = h("main", { id: "main", tabindex: "-1" });
+const layout = h("div", { class: "layout" }, rail, main);
+const fold = h("button", { class: "btn quiet square fold", type: "button", "aria-controls": "rail", onclick: () => foldRail() });
+const brand = h("a", { class: "brand", href: "/", "data-link": true, "aria-label": "MeTube" }, mark(), h("b", {}, "MeTube"), boot.demo ? h("small", {}, t("demo")) : null);
+const back = h("a", { class: "btn back", href: "/", "data-link": true });
+app.replaceChildren(
+  h(
+    "header",
+    { class: "top" },
+    h("div", { class: "top-start" }, fold, brand),
+    back,
+    h("label", { class: "search" }, icon("search", 20), search, h("kbd", {}, "/")),
+    h(
+      "div",
+      { class: "top-end" },
+      h("button", { class: "btn primary", type: "button", "aria-label": t("addVideo"), onclick: () => actions.add() }, icon("plus"), h("span", { class: "wide" }, t("add"))),
+      h("button", { class: "btn square", type: "button", "aria-label": t("settings"), "aria-haspopup": "menu", onclick: (event) => settingsMenu(event.currentTarget) }, icon("more")),
+    ),
+  ),
+  layout,
+);
+
+/** Results are the library's: a search made beside a video goes there, and the video to its corner. */
+const searchFromStage = () => search.value.trim() && go(`/?q=${encodeURIComponent(search.value)}`);
+search.addEventListener("input", () => {
+  if (view.kind === "stage") return searchFromStage();
+  state.query = search.value;
+  const url = new URL(location.href);
+  if (state.query) url.searchParams.set("q", state.query);
+  else url.searchParams.delete("q");
+  history.replaceState(null, "", url);
+  view.path = url.pathname + url.search;
+  draw();
+});
+
+// The rail is folded or not, remembered apart for the library (open at first)
+// and beside a video (folded at first: the picture has the room).
+const railKey = () => (view.kind === "stage" ? "rail-watching" : "rail");
+const railOpen = () => (localStorage.getItem(railKey()) ?? (view.kind === "stage" ? "closed" : "open")) === "open";
+function paintShell() {
+  const watching = view.kind === "stage";
+  const open = railOpen();
+  app.dataset.view = view.kind;
+  app.dataset.rail = open ? "open" : "closed";
+  fold.setAttribute("aria-expanded", String(open));
+  fold.setAttribute("aria-label", open ? t("hideLists") : t("showLists"));
+  fold.title = open ? t("hideLists") : t("showLists");
+  fold.replaceChildren(icon(open ? "railOpen" : "rail", 22));
+  // Beside a video, the way back names the list it was opened from.
+  back.hidden = !watching;
+  back.href = last.path;
+  const names = { all: t("all"), resume: t("resumeList"), favourites: t("favourites"), active: t("downloading"), unwatched: t("unwatched") };
+  const name = state.query ? t("resultsFor", state.query.trim()) : state.filter.kind === "channel" ? state.filter.name || t("otherChannel") : names[state.filter.kind];
+  back.title = t("backTo", name);
+  back.setAttribute("aria-label", t("backTo", name));
+  back.replaceChildren(icon("back", 20), h("span", {}, name));
+}
+let sliding = null;
+function foldRail() {
+  localStorage.setItem(railKey(), railOpen() ? "closed" : "open");
+  // It slides when asked to, never when the page changes under it.
+  layout.classList.add("sliding");
+  clearTimeout(sliding);
+  sliding = setTimeout(() => layout.classList.remove("sliding"), 300);
+  paintShell();
+}
+
 function mountLibrary() {
   document.title = "MeTube";
-  const input = h("input", { type: "search", placeholder: t("search"), "aria-label": t("search"), value: state.query, autocomplete: "off", spellcheck: "false" });
-  input.addEventListener("input", () => {
-    state.query = input.value;
-    const url = new URL(location.href);
-    if (state.query) url.searchParams.set("q", state.query);
-    else url.searchParams.delete("q");
-    history.replaceState(null, "", url);
-    view.path = url.pathname + url.search;
-    draw();
-  });
-  const rail = h("nav", { class: "rail", "aria-label": t("library") });
-  const main = h("main", { id: "main", tabindex: "-1" });
-  app.replaceChildren(
-    h(
-      "header",
-      { class: "top" },
-      h("a", { class: "brand", href: "/", "data-link": true, "aria-label": "MeTube" }, mark(), h("b", {}, "MeTube"), boot.demo ? h("small", {}, t("demo")) : null),
-      h("label", { class: "search" }, icon("search", 20), input, h("kbd", {}, "/")),
-      h(
-        "div",
-        { class: "top-end" },
-        h("button", { class: "btn primary", type: "button", onclick: () => actions.add() }, icon("plus"), h("span", { class: "wide" }, t("add"))),
-        h("button", { class: "btn square", type: "button", "aria-label": t("settings"), "aria-haspopup": "menu", onclick: (event) => settingsMenu(event.currentTarget) }, icon("more")),
-      ),
-    ),
-    h("div", { class: "layout" }, rail, main),
-  );
-  view = { kind: "library", rail, main, search: input };
-  if (!state.library) main.replaceChildren(h("div", { class: "wall" }, Array.from({ length: 9 }, (_, n) => h("div", { class: n ? "card" : "card lead" }, h("div", { class: "thumb skeleton" })))));
+  main.replaceChildren(...(state.library ? [] : [h("div", { class: "wall" }, Array.from({ length: 9 }, (_, n) => h("div", { class: n ? "card" : "card lead" }, h("div", { class: "thumb skeleton" }))))]));
 }
 
 function draw() {
-  if (view?.kind !== "library" || !state.library) return;
-  renderRail(view.rail, state, actions);
-  renderMain(view.main, state, actions);
+  if (!view || !state.library) return;
+  renderRail(rail, state, actions, { watching: view.kind === "stage" });
+  if (view.kind === "library") renderMain(main, state, actions);
 }
 
 // ---- which view the address asks for
@@ -157,24 +197,25 @@ function route() {
     const origin = app.querySelector(`[data-id="${address.stage}"] .thumb`)?.getBoundingClientRect() ?? null;
     if (view?.kind === "library") last = { path: view.path, y: window.scrollY, id: address.stage };
     view = { kind: "stage", id: address.stage };
-    paintBar(true);
-    player.mount(app, address.stage, origin);
+    paintShell();
+    player.mount(main, address.stage, origin);
+    draw();
     return;
   }
   const from = view?.kind;
   // Before the page changes under it: the video leaves from where it was.
   if (from === "stage") player.leave();
-  paintBar(false);
   state.filter = address.filter;
   state.query = address.query;
+  view = { kind: "library", path: location.pathname + location.search };
+  paintShell();
   if (from !== "library") mountLibrary();
-  else if (view.search.value !== state.query) view.search.value = state.query;
-  view.path = location.pathname + location.search;
+  if (search.value !== state.query) search.value = state.query;
   draw();
   if (from === "stage") {
     // Back where the wall was, on the video that was opened.
     window.scrollTo(0, view.path === last.path ? last.y : 0);
-    if (last.id) focusCard(view.main, last.id);
+    if (last.id && document.activeElement !== search && !rail.contains(document.activeElement)) focusCard(main, last.id);
     refresh(true);
   }
   if (from === "library") window.scrollTo(0, 0);
@@ -233,7 +274,7 @@ async function refresh(now = false) {
           draw();
         }
       }
-      if (!state.library && view?.kind === "library") view.main.replaceChildren(h("div", { class: "blank" }, h("h1", {}, t("troubleTitle")), h("p", {}, problem(error)), h("button", { class: "btn primary big", type: "button", onclick: () => refresh(true) }, t("tryAgain"))));
+      if (!state.library && view?.kind === "library") main.replaceChildren(h("div", { class: "blank" }, h("h1", {}, t("troubleTitle")), h("p", {}, problem(error)), h("button", { class: "btn primary big", type: "button", onclick: () => refresh(true) }, t("tryAgain"))));
     }
   }
   // Every 2 s while something downloads, every 15 s otherwise; sooner when the server did not answer.
@@ -255,23 +296,25 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") refresh(true);
 });
 document.addEventListener("keydown", (event) => {
-  if (view?.kind !== "library" || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
   if (document.querySelector("dialog[open], .menu")) return;
   const typing = event.target instanceof HTMLElement && event.target.matches("input, select, textarea");
   if (typing) {
-    if (event.key === "Escape" && event.target === view.search) {
-      view.search.value = "";
-      view.search.dispatchEvent(new Event("input"));
-      view.search.blur();
+    if (event.key === "Escape" && event.target === search) {
+      search.value = "";
+      search.dispatchEvent(new Event("input"));
+      search.blur();
     }
-    if (event.key === "ArrowDown" && event.target === view.search) view.main.querySelector(".card-link")?.focus();
+    if (event.key === "Enter" && event.target === search && view.kind === "stage") searchFromStage();
+    if (event.key === "ArrowDown" && event.target === search) main.querySelector(".card-link")?.focus();
     return;
   }
-  if (event.key === "/") view.search.focus();
+  if (event.key === "/") search.focus();
   else if (event.key === "a" || event.key === "A") actions.add();
   else if (event.key === "?") shortcutsSheet();
+  else if (view.kind === "stage") return; // the rest is the player's
   else if ((event.key === "k" || event.key === "K") && player.toggle()) { /* the video in its corner */ }
-  else if (!walkCards(event, view.main)) return;
+  else if (!walkCards(event, main)) return;
   event.preventDefault();
 });
 

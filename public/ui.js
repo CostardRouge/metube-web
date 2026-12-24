@@ -40,6 +40,8 @@ const ICONS = {
   download: ["M12 4v11", "M7.5 11l4.5 4.5 4.5-4.5", "M5 19.5h14"],
   external: ["M14 5h5v5", "M19 5l-8 8", "M18 14v4.5a.5.5 0 0 1-.5.5h-12a.5.5 0 0 1-.5-.5v-12a.5.5 0 0 1 .5-.5H10"],
   out: ["M7 17L17 7", "M8.500 7H17v8.500"],
+  rail: ["M3.5 5.500h17v13h-17z", "M9.500 5.500v13"],
+  railOpen: ["M3.5 5.500h17v13h-17z", "f:M3.500 5.500h6v13h-6z"],
   back: ["M10.5 5.5L4 12l6.5 6.5", "M4.5 12H20"],
   restart: ["M4.5 12a7.5 7.5 0 1 0 2.4-5.5", "M4 4.5v4h4"],
   alert: ["M12 4l9 15.5H3z", "M12 10v4.5", "M12 17.2v.1"],
@@ -88,9 +90,9 @@ export function mark() {
   return svg;
 }
 
-/** The system's bar takes the page's tone: always dark over a video, else the chosen theme or the device's. */
-export function paintBar(stage) {
-  const theme = stage ? "dark" : document.documentElement.dataset.theme;
+/** The system's bar takes the page's tone: the chosen theme's, or the device's. */
+export function paintBar() {
+  const { theme } = document.documentElement.dataset;
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = (theme ?? (meta.media.includes("dark") ? "dark" : "light")) === "dark" ? "#061a30" : "#ffffff";
 }
 

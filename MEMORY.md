@@ -36,7 +36,8 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - Positions live on the server, per person when the gate names one (`PROFILE_HEADERS`), so a video resumes on another device → `architecture.md`.
 - The page polls (2 s while something downloads, 15 s otherwise) and the server answers 304 while nothing changed; no socket → `architecture.md`.
 - The browser's own `<video controls>`, with shortcuts and the Media Session on top; no custom player; what they lack (favourite, repeat, speed, picture in picture, ⋯) sits right under the video → `frontend.md`.
-- The look is "Cyanotype", chosen by the owner over the portfolio's "Papier": a picture is blue where it was watched, in colour where it is left to see; a rail and one wall of pictures; the stage is always dark → `frontend.md`.
+- The look is "Cyanotype", chosen by the owner over the portfolio's "Papier": a picture is blue where it was watched, in colour where it is left to see; a rail that folds and one wall of pictures → `frontend.md`.
+- One header and one rail for the library and the page of a video, which follows the theme too → `frontend.md`.
 - A video that plays goes on in a corner when one returns to the library; the one `<video>` never moves in the document → `frontend.md`.
 - Installable behind the gate, and it opens offline on the last library read; the icons are inside the page because iOS asks for them without the session; no video is kept offline → `frontend.md`.
 - English and French from the start, the theme and the language in cookies the server reads → `frontend.md`.

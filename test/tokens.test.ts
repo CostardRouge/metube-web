@@ -17,7 +17,7 @@ function tokens(selector: string): Record<string, string> {
 
 const light = tokens(":root {");
 const darkByDevice = tokens(':root:not([data-theme="light"]) {');
-const darkByChoice = tokens('.stage {');
+const darkByChoice = tokens('.tv {');
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {

@@ -8,6 +8,21 @@ in alphabetical order.
 
 ## [Unreleased]
 
+### Added
+
+- The lists on the left fold away with a button beside the logo, and unfold the
+  same way. The choice is remembered, apart for the library and for the page of
+  a video, where they are folded at first.
+
+### Changed
+
+- The whole header stays while a video is watched: logo, search, Add, theme and
+  language. A search made there opens its results, and the video goes on in its
+  corner. The way back is a button that names the list the video was opened
+  from; the logo leads to the whole library.
+- The page of a video follows the theme chosen, light or dark, instead of being
+  always dark.
+
 ## [0.2.0] - 2026-12-24 — Bobine
 
 ### Added
