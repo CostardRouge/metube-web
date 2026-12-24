@@ -34,6 +34,9 @@ in alphabetical order.
 - The channel's name, under the title, lists its videos in your library while
   the one you watch goes on in its corner. The small red arrow beside it opens
   the channel on YouTube.
+- How many times a video was viewed and liked on YouTube, at the end of the
+  channel's line. Read when you open the video, at most once a day; hover a
+  figure for the exact number. A hidden or unknown figure is left out.
 
 ### Changed
 

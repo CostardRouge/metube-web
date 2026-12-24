@@ -131,6 +131,13 @@ export function facts(item) {
   return [item.added ? t("added", ago(item.added)) : "", bytes(item.size), quality(item), container(item)].filter(Boolean).join(" · ");
 }
 
+const rounded = new Intl.NumberFormat(boot.lang, { notation: "compact" });
+/** "1.2M views", "48K likes", each with its exact figure on hover; nothing for what is not known. */
+export function audience({ views, likes }) {
+  const figure = (n, word) => (Number.isFinite(n) ? h("span", { title: `${number(n)} ${word}` }, h("b", {}, rounded.format(n)), " ", word) : null);
+  return [figure(views, count("views", views)), figure(likes, count("likes", likes))].filter(Boolean);
+}
+
 export const channelName = (item) => item.channel || t("otherChannel");
 
 // ---- menus: one popover in the top layer, so nothing clips it

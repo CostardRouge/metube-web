@@ -11,6 +11,7 @@ import { Readable } from "node:stream";
 import type { ReadableStream } from "node:stream/web";
 import type { ChannelLookup } from "./channels.ts";
 import type { Config } from "./config.ts";
+import type { FiguresLookup } from "./figures.ts";
 import { type Download, filePath, subtitlePath, videoId } from "./history.ts";
 import { parseTheme, type Shell, shell } from "./html.ts";
 import { LANGS, type Lang, pickLang } from "./i18n.ts";
@@ -25,6 +26,7 @@ export type Deps = {
   metube: MeTube;
   store: Store;
   lookup: ChannelLookup;
+  figures: FiguresLookup;
   thumbs?: Thumbs;
   version: string;
   codename: string;
@@ -77,7 +79,7 @@ const SUBTITLES_FOR_MS = 10 * 60_000;
 const BODY_LIMIT = 16 * 1024;
 
 export async function createApp(deps: Deps): Promise<(req: IncomingMessage, res: ServerResponse) => Promise<void>> {
-  const { config, metube, store, lookup } = deps;
+  const { config, metube, store, lookup, figures } = deps;
   const now = deps.now ?? Date.now;
   const thumbs = deps.thumbs ?? youtubeThumbs;
   let assets = await loadAssets(deps.publicDir);
@@ -289,6 +291,14 @@ export async function createApp(deps: Deps): Promise<(req: IncomingMessage, res:
       const byId = new Map(library.items.map((i) => [i.id, i]));
       const langs = await subtitlesOf(d);
       return json(res, 200, { item: byId.get(id), tracks: langs.map((lang) => ({ lang, src: `/subs/${id}/${lang}.vtt` })), next: upNext(library, id).map((other) => byId.get(other)) });
+    }
+
+    // Asked apart from the rest: YouTube takes a second to answer, and the video does not wait for it.
+    m = read ? match(`/api/figures/${ID}`) : null;
+    if (m) {
+      const video = videoId(await found(m[1] as string, ["done"]));
+      const known = video ? await figures.of(video) : null;
+      return json(res, 200, { views: known?.views ?? null, likes: known?.likes ?? null });
     }
 
     m = read ? match(`/media/${ID}`) : null;

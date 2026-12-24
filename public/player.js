@@ -7,7 +7,7 @@
 
 import { api } from "./api.js";
 import { filterHref, itemActions, itemMenu, live, printLive, standing, thumb } from "./library.js";
-import { channelName, clock, facts, h, icon, openMenu, problem, t, toast } from "./ui.js";
+import { audience, channelName, clock, facts, h, icon, openMenu, problem, t, toast } from "./ui.js";
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 const SAVE_EVERY_MS = 5000;
@@ -489,6 +489,17 @@ export function createPlayer(page) {
     const source = /^https?:\/\//i.test(item.source) ? arrow(item.source, t("openSource", item.host ?? t("otherChannel")), 18) : null;
     const channel = h("p", { class: "stage-channel" }, h("a", { href: filterHref({ kind: "channel", name: item.channel }), "data-link": true, title: t("channelHere", channelName(item)) }, channelName(item)), item.channelUrl ? arrow(item.channelUrl, t("openChannel", channelName(item)), 15, "source small") : null);
 
+    // Read apart, after the video has started. Asked again at the next visit only when the answer was lost.
+    const figures = h("p", { class: "figures", hidden: true });
+    s.figures ??= api.figures(item.id).catch(() => {
+      s.figures = null;
+      return {};
+    });
+    s.figures.then((known) => {
+      figures.replaceChildren(...audience(known));
+      figures.hidden = !figures.firstChild;
+    });
+
     const aside = h("aside", { class: "next", "aria-label": t("upNext") });
     here.fill = () => {
       // What was deleted since is left out; the rest is as the library has it now.
@@ -497,7 +508,7 @@ export function createPlayer(page) {
     };
     here.fill();
 
-    frame.append(h("div", { class: "stage-body" }, h("div", {}, slot, bar, h("section", { class: "stage-info" }, h("h1", { tabindex: "-1" }, item.title, source ? ["\u00a0", source] : null), channel, h("p", { class: "facts" }, facts(item)))), aside));
+    frame.append(h("div", { class: "stage-body" }, h("div", {}, slot, bar, h("section", { class: "stage-info" }, h("h1", { tabindex: "-1" }, item.title, source ? ["\u00a0", source] : null), h("div", { class: "stage-by" }, channel, figures), h("p", { class: "facts" }, facts(item)))), aside));
     document.title = `${item.title} · MeTube`;
 
     // ---- the video over its slot

@@ -1,12 +1,13 @@
 // What is kept between runs: playback positions and favourites per person, and
-// the channel names and pages YouTube gave. One small JSON file, written whole and atomically; no
+// what YouTube gave: channel names and pages, views and likes. One small JSON file, written whole and atomically; no
 // file at all in demo mode and in the tests.
 
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import type { Figures } from "./figures.ts";
 import type { Progress } from "./library.ts";
 
-type Data = { version: 1; progress: Record<string, Record<string, Progress>>; favourites: Record<string, Record<string, number>>; channels: Record<string, string>; channelUrls: Record<string, string> };
+type Data = { version: 1; progress: Record<string, Record<string, Progress>>; favourites: Record<string, Record<string, number>>; channels: Record<string, string>; channelUrls: Record<string, string>; figures: Record<string, Figures> };
 
 export type Store = {
   progressOf(profile: string): Record<string, Progress>;
@@ -21,12 +22,15 @@ export type Store = {
   /** The channels' own pages, by video ID; "" when YouTube gave none. */
   channelUrls(): Record<string, string>;
   setChannelUrls(found: Record<string, string>): void;
+  /** Views and likes, by video ID. */
+  figures(): Record<string, Figures>;
+  setFigures(videoId: string, figures: Figures): void;
   /** Positions of downloads MeTube no longer lists and nobody played for 30 days. */
   prune(liveKeys: Set<string>, now: number): void;
   flush(): Promise<void>;
 };
 
-const empty = (): Data => ({ version: 1, progress: {}, favourites: {}, channels: {}, channelUrls: {} });
+const empty = (): Data => ({ version: 1, progress: {}, favourites: {}, channels: {}, channelUrls: {}, figures: {} });
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function readProgress(v: unknown): Progress | null {
@@ -68,6 +72,10 @@ export function parseData(text: string): Data {
     const entries = root[field];
     if (!isRecord(entries)) continue;
     for (const [id, text] of Object.entries(entries)) if (typeof text === "string") data[field][id] = text;
+  }
+  if (isRecord(root.figures)) {
+    const whole = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
+    for (const [id, f] of Object.entries(root.figures)) if (isRecord(f) && whole(f.views) && whole(f.at)) data.figures[id] = { views: f.views, likes: whole(f.likes) ? f.likes : null, at: f.at };
   }
   return data;
 }
@@ -133,6 +141,11 @@ export async function openStore(file: string | null): Promise<Store> {
     setChannelUrls(found) {
       if (Object.keys(found).length === 0) return;
       data.channelUrls = { ...data.channelUrls, ...found };
+      dirty();
+    },
+    figures: () => data.figures,
+    setFigures(videoId, figures) {
+      data.figures = { ...data.figures, [videoId]: figures };
       dirty();
     },
     prune(liveKeys, now) {

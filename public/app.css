@@ -258,10 +258,14 @@ dialog.sheet dd { margin: 0; }
 .source:hover { background: #b81005; }
 .source.small { width: 24px; height: 24px; }
 .source.small::after { inset: -10px; }
-.stage-channel { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 8px; font-size: 21px; font-weight: 650; }
+/* Whose video, and at the other end of the line how it was received */
+.stage-by { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 32px; margin-top: 8px; }
+.stage-channel { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 21px; font-weight: 650; }
 .stage-channel a:not(.source) { display: inline-flex; align-items: center; min-width: 0; min-height: 44px; overflow-wrap: anywhere; }
 .stage-channel .source { flex: none; }
 .stage-channel a:not(.source):hover { text-decoration: underline; text-underline-offset: 4px; }
+.figures { display: flex; align-items: baseline; gap: 26px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.figures b { margin-right: 3px; font-size: 27px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.2; color: var(--ink); }
 .next h2 { font: 700 24px/1 var(--sans); letter-spacing: -0.03em; margin-bottom: 14px; }
 .next a { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 12px; align-items: start; margin-bottom: 14px; }
 .next strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-weight: 650; line-height: 1.18; }
@@ -330,7 +334,10 @@ dialog.sheet dd { margin: 0; }
   .player-bar select { font-size: 16px; }
   .stage-info { padding: 18px 14px 30px; }
   .stage-info h1 { font-size: 26px; letter-spacing: -0.025em; }
-  .stage-channel { margin-top: 4px; font-size: 19px; }
+  .stage-by { margin-top: 4px; }
+  .stage-channel { flex-basis: 100%; font-size: 19px; }
+  .figures { gap: 22px; padding: 2px 0 8px; }
+  .figures b { font-size: 24px; }
   .next { padding: 0 14px; }
   .ended { gap: 8px; padding: 10px; }
   .ended h2 { font-size: 22px; }

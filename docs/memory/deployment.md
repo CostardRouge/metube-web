@@ -22,4 +22,4 @@ Read before touching the Dockerfile, the compose example, the image workflow or 
 
 ## Data and its backup (C18)
 
-`/data/state.json`, in a named volume. Losing it loses where each video stopped and the channel names (asked again within a minute); the videos are MeTube's. The home lab's backup takes the Docker volumes; nothing here needs a dump or a restore script.
+`/data/state.json`, in a named volume. Losing it loses where each video stopped and the channel names (asked again within a minute), views and likes (at the next visit); the videos are MeTube's. The home lab's backup takes the Docker volumes; nothing here needs a dump or a restore script.
