@@ -10,7 +10,7 @@ extension that sends videos to MeTube) and MeTube TV (an Android TV app, which t
 
 ![The library: the lists and channels on the left, a wall of pictures, blue where they were watched](docs/screenshots/library.jpg)
 
-| The player, always in the dark | On a phone, in French |
+| The player | On a phone, in French |
 | --- | --- |
 | ![The player with what comes next](docs/screenshots/player.jpg) | ![The library at phone width](docs/screenshots/phone.jpg) |
 

@@ -36,7 +36,8 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - Positions live on the server, per person when the gate names one (`PROFILE_HEADERS`), so a video resumes on another device → `architecture.md`.
 - The page polls (2 s while something downloads, 15 s otherwise) and the server answers 304 while nothing changed; no socket → `architecture.md`.
 - The browser's own `<video controls>`, with shortcuts and the Media Session on top; no custom player; what they lack (favourite, repeat, speed, picture in picture, ⋯) sits right under the video → `frontend.md`.
-- The look is "Cyanotype", chosen by the owner over the portfolio's "Papier": a picture is blue where it was watched, in colour where it is left to see; a rail and one wall of pictures; the stage is always dark → `frontend.md`.
+- The look is "Cyanotype", chosen by the owner over the portfolio's "Papier": a picture is blue where it was watched, in colour where it is left to see; a rail that folds and one wall of pictures → `frontend.md`.
+- One header and one rail for the library and the page of a video, which follows the theme too → `frontend.md`.
 - A video that plays goes on in a corner when one returns to the library; the one `<video>` never moves in the document → `frontend.md`.
 - Installable behind the gate, and it opens offline on the last library read; the icons are inside the page because iOS asks for them without the session; no video is kept offline → `frontend.md`.
 - English and French from the start, the theme and the language in cookies the server reads → `frontend.md`.
@@ -46,6 +47,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 
 ## Open items (dated; remove when done)
 
+- 2026-12-24 — **The captures of the player are to take again** with the header now on its page, once the owner has chosen how one goes back (the logo alone, or a button that names the list) → `showcase.md`.
 - 2026-12-22 — **Not wired to the register yet**: the repository exists, but `bin/registry-setup.sh metube-web` in `second-brain` (his token, his machine) has not been run, so `registry.yml` reports nothing.
 - 2026-12-24 — **The data volume's backup is to confirm on the machine**: it was missing from the home lab's list of volumes → `deployment.md`.
 - 2026-12-22 — **Read against the real MeTube, never written to it**: the whole history parses and every finished file answers, accented and special names, Matroska and a range into a 3 GB file included. Not tried: a delete with `DELETE_FILE_ON_TRASHCAN`, an add, and a person's own visit through the gate (sign-in, playback, the install on a phone).

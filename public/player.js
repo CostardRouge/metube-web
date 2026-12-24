@@ -402,7 +402,7 @@ export function createPlayer(page) {
     live.id = null;
     tv.classList.remove("docked");
 
-    const frame = h("div", { class: "stage" }, h("header", { class: "stage-top" }, h("a", { class: "btn quiet", href: page.back(), onclick: (event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey) { event.preventDefault(); page.home(); } } }, icon("back"), t("backToLibrary"))));
+    const frame = h("div", { class: "stage" });
     root.replaceChildren(frame);
     window.scrollTo(0, 0);
     const here = { id, paint: () => {}, off: () => {} };
@@ -411,12 +411,12 @@ export function createPlayer(page) {
     const details = api.watch(id);
     // Known already: it plays at once, and what the server adds (subtitles, what comes next) follows.
     const known = page.item(id);
-    if (same) furnish(here, frame, on, from);
-    else if (known?.state === "done") furnish(here, frame, start(known, details), from);
+    if (same) furnish(here, root, frame, on, from);
+    else if (known?.state === "done") furnish(here, root, frame, start(known, details), from);
     details.then(
       (watch) => {
         if (stage !== here) return;
-        if (on?.item.id !== id) furnish(here, frame, start(watch.item, details), null);
+        if (on?.item.id !== id) furnish(here, root, frame, start(watch.item, details), null);
         on.learn(watch);
         here.fill();
       },
@@ -432,7 +432,7 @@ export function createPlayer(page) {
   }
 
   /** The stage around the video: the slot it lies over, its buttons, what it is, what comes next. */
-  function furnish(here, frame, s, from) {
+  function furnish(here, root, frame, s, from) {
     const { item, video } = s;
     const slot = h("div", { class: "slot", "aria-owns": "tv" });
     const speed = h("select", { "aria-label": t("speed"), title: t("speed") }, SPEEDS.map((value) => h("option", { value: String(value) }, `${value}×`)));
@@ -524,7 +524,8 @@ export function createPlayer(page) {
     travel(s.screen, from);
     video.controls = true;
     const watching = new ResizeObserver(place);
-    watching.observe(slot);
+    // Its size, and what moves it without resizing it: the rail beside the page or, on a phone, above it.
+    for (const node of [slot, root, root.parentElement]) watching.observe(node);
     window.addEventListener("resize", place);
 
     // ---- the keyboard

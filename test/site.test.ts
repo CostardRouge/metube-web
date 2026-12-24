@@ -84,3 +84,17 @@ test("the video in its corner opens again from its picture, and from the floatin
   // Safari on an iPhone only sends the second.
   for (const event of ["leavepictureinpicture", "webkitpresentationmodechanged"]) assert.ok(player.includes(`addEventListener("${event}"`), event);
 });
+
+test("the header and the rail are built once, for the library and for the page of a video", async () => {
+  const app = await readFile(join(root, "public", "app.js"), "utf8");
+  const player = await readFile(join(root, "public", "player.js"), "utf8");
+  const css = await readFile(join(root, "public", "app.css"), "utf8");
+  assert.equal(app.match(/class: "top"/g)?.length, 1);
+  // Only the page beside them is given to the player.
+  assert.match(app, /player\.mount\(main, /);
+  // The rail moves the video without always resizing its slot.
+  assert.match(player, /for \(const node of \[slot, root, root\.parentElement\]\) watching\.observe\(node\)/);
+  // Folded, it is out of the keyboard's way; the page of a video follows the theme.
+  assert.match(css, /\[data-rail="closed"\] \.rail \{ transform: translateX\(-100%\); visibility: hidden; \}/);
+  assert.doesNotMatch(css, /\.stage \{\s*--paper/);
+});
