@@ -42,7 +42,7 @@ export const en = {
 
   watchTitle: "Then the show begins",
   watchBody: "Open a video and it takes the room, with your lists and your search still at hand. It resumes two seconds before the point where it stopped, whether that was on this screen or another.",
-  playerAlt: "The player on a dark page: a video resumed at 0:11, buttons for favourite, repeat, speed and picture in picture, its title and channel with its views and likes on YouTube, and a list of what comes next.",
+  playerAlt: "The player in the dark theme: the same header as the library, with a button back to the list, a video resumed at 0:11, buttons for favourite, repeat, speed and picture in picture, its title and channel with its views and likes on YouTube, and a list of what comes next.",
   watch1: "It follows you",
   watch1Body: "Go back to the library and the video moves to a corner without a cut, its picture turning blue as it plays.",
   watch2: "It repeats",
@@ -137,7 +137,7 @@ export const fr: Record<keyof typeof en, string> = {
 
   watchTitle: "Puis la séance commence",
   watchBody: "Ouvrez une vidéo : elle prend la place, et vos listes comme la recherche restent sous la main. Elle reprend deux secondes avant l’endroit où elle s’était arrêtée, sur cet écran ou sur un autre.",
-  playerAlt: "Le lecteur sur une page sombre : une vidéo reprise à 0:11, les boutons favori, répétition, vitesse et image dans l’image, le titre et la chaîne avec les vues et les likes sur YouTube, et la liste de ce qui suit.",
+  playerAlt: "Le lecteur en thème sombre : le même en-tête que la bibliothèque, avec un bouton de retour à la liste, une vidéo reprise à 0:11, les boutons favori, répétition, vitesse et image dans l’image, le titre et la chaîne avec les vues et les likes sur YouTube, et la liste de ce qui suit.",
   watch1: "Elle vous suit",
   watch1Body: "Revenez à la bibliothèque : la vidéo passe dans un coin sans coupure, et son image bleuit à mesure qu’elle avance.",
   watch2: "Elle se répète",
