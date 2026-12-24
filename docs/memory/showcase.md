@@ -10,6 +10,8 @@ Read before touching `showcase/`, `scripts/showcase.ts`, `pages.yml`, or the rep
 
 **The pictures** (`showcase/screens/`, `showcase/covers/`) are the demo library, never the owner's: no address, title or thumbnail of his. The link preview (`og.png`) is `scripts/showcase-card.html` photographed at 1200 × 630 by hand.
 
+**How they are taken** (again on 2026-12-24, for the lines under the video): a headless Chromium driven from outside the repository, in front of the demo started on an empty `DATA_DIR`; 1280 × 800 and 390 × 844 at twice the density, in English, then WebP at quality 86 and a copy 1280 px wide. The clip is a screencast of 1600 × 1000 whose first frame is the poster. **Traps**: that Chromium cannot decode H.264, so a VP9 film stands in for `demo/clip.mp4` in a copy of the repository (a drawn loom, which also looks better than the gradient); playing writes positions, so stills and clip each start from fresh data. **How to apply**: a change to the player's page means `player`, `end`, `phone-player`, the clip and `docs/screenshots/player.jpg` together.
+
 **No visitor count**, unlike the sister pages (Umami): it needs a site id only the owner can create. The legal notice says that nothing is counted; both change together.
 
 ## The repository is public (2026-12-22)
