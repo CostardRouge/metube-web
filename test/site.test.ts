@@ -90,6 +90,9 @@ test("the header and the rail are built once, for the library and for the page o
   const player = await readFile(join(root, "public", "player.js"), "utf8");
   const css = await readFile(join(root, "public", "app.css"), "utf8");
   assert.equal(app.match(/class: "top"/g)?.length, 1);
+  // The way back names the list it leads to, only beside a video.
+  assert.match(app, /back\.hidden = !watching;/);
+  assert.match(app, /back\.setAttribute\("aria-label", t\("backTo", name\)\)/);
   // Only the page beside them is given to the player.
   assert.match(app, /player\.mount\(main, /);
   // The rail moves the video without always resizing its slot.

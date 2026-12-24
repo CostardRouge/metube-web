@@ -111,12 +111,14 @@ const rail = h("nav", { class: "rail", id: "rail", "aria-label": t("library") })
 const main = h("main", { id: "main", tabindex: "-1" });
 const layout = h("div", { class: "layout" }, rail, main);
 const fold = h("button", { class: "btn quiet square fold", type: "button", "aria-controls": "rail", onclick: () => foldRail() });
-const brand = h("a", { class: "brand", href: "/", "data-link": true }, mark(), h("b", {}, "MeTube"), boot.demo ? h("small", {}, t("demo")) : null);
+const brand = h("a", { class: "brand", href: "/", "data-link": true, "aria-label": "MeTube" }, mark(), h("b", {}, "MeTube"), boot.demo ? h("small", {}, t("demo")) : null);
+const back = h("a", { class: "btn back", href: "/", "data-link": true });
 app.replaceChildren(
   h(
     "header",
     { class: "top" },
     h("div", { class: "top-start" }, fold, brand),
+    back,
     h("label", { class: "search" }, icon("search", 20), search, h("kbd", {}, "/")),
     h(
       "div",
@@ -154,10 +156,14 @@ function paintShell() {
   fold.setAttribute("aria-label", open ? t("hideLists") : t("showLists"));
   fold.title = open ? t("hideLists") : t("showLists");
   fold.replaceChildren(icon(open ? "railOpen" : "rail", 22));
-  // Beside a video, the mark leads back to the list it was opened from; in the library, to the whole of it.
-  brand.href = watching ? last.path : "/";
-  brand.title = watching ? t("keyBack") : "";
-  brand.setAttribute("aria-label", watching ? t("keyBack") : "MeTube");
+  // Beside a video, the way back names the list it was opened from.
+  back.hidden = !watching;
+  back.href = last.path;
+  const names = { all: t("all"), resume: t("resumeList"), favourites: t("favourites"), active: t("downloading"), unwatched: t("unwatched") };
+  const name = state.query ? t("resultsFor", state.query.trim()) : state.filter.kind === "channel" ? state.filter.name || t("otherChannel") : names[state.filter.kind];
+  back.title = t("backTo", name);
+  back.setAttribute("aria-label", t("backTo", name));
+  back.replaceChildren(icon("back", 20), h("span", {}, name));
 }
 let sliding = null;
 function foldRail() {

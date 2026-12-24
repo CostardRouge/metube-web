@@ -18,7 +18,8 @@ in alphabetical order.
 
 - The whole header stays while a video is watched: logo, search, Add, theme and
   language. A search made there opens its results, and the video goes on in its
-  corner. The logo leads back to the list the video was opened from.
+  corner. The way back is a button that names the list the video was opened
+  from; the logo leads to the whole library.
 - The page of a video follows the theme chosen, light or dark, instead of being
   always dark.
 
