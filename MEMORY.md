@@ -47,6 +47,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 ## Open items (dated; remove when done)
 
 - 2026-12-22 — **Not wired to the register yet**: the repository exists, but `bin/registry-setup.sh metube-web` in `second-brain` (his token, his machine) has not been run, so `registry.yml` reports nothing.
+- 2026-12-24 — **The data volume's backup is to confirm on the machine**: it was missing from the home lab's list of volumes → `deployment.md`.
 - 2026-12-22 — **Read against the real MeTube, never written to it**: the whole history parses and every finished file answers, accented and special names, Matroska and a range into a 3 GB file included. Not tried: a delete with `DELETE_FILE_ON_TRASHCAN`, an add, and a person's own visit through the gate (sign-in, playback, the install on a phone).
 - 2026-12-22 — **Most real files are WebM or Matroska**, since MeTube's default takes the best format: a browser may refuse them, Safari and iOS first. To look at once deployed; asking MeTube for MP4 is what the add sheet does already.
 - 2026-12-22 — **Looked at in Chromium and in the iOS 18.3 simulator's Safari** (behind a stand-in gate: sign-in, playback, the video in its corner, offline, the home-screen icon and name). Untried: a real iPhone or Android, the installed app opened on its own window, AirPlay, Safari on a Mac, the pull-down gesture under a real thumb, a video floating by itself in a real Chrome (2026-12-23).
