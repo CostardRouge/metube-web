@@ -58,6 +58,12 @@ test("a finger pulls the video down to its corner, and the page keeps its scroll
   assert.match(player, /window\.scrollY > 0/);
 });
 
+test("under the title, the channel's name stays in the library and only the red arrow leaves for YouTube", async () => {
+  const player = await readFile(join(root, "public", "player.js"), "utf8");
+  assert.match(player, /href: filterHref\(\{ kind: "channel", name: item\.channel \}\), "data-link": true/);
+  assert.match(player, /item\.channelUrl \? arrow\(item\.channelUrl, /);
+});
+
 test("the button for the floating window shows only where the window exists", async () => {
   const player = await readFile(join(root, "public", "player.js"), "utf8");
   // An installed app on an iPhone claims `pictureInPictureEnabled` and has no window.

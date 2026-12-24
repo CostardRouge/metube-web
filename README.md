@@ -26,7 +26,8 @@ The screenshots show the demo library: made-up titles and channels, drawn covers
   watch in each, and a search by title or channel.
 - **The player** resumes where the video stopped, on whichever device it is opened. Subtitles when
   MeTube has them, speed, repeat, picture in picture, full screen, AirPlay where the browser
-  offers it, and the system's media keys. Links to the original page and to the channel.
+  offers it, and the system's media keys. Under the title, the channel's other
+  videos one click away, the views and likes on YouTube, and links to the original pages.
 - **It goes on while you browse**: back in the library, a video that plays moves to a corner of the
   page (a bar at the bottom on a phone), and its picture turns blue as it goes.
 - **An app on the phone**: add it to the home screen (its icon and name work behind a sign-in gate
@@ -86,9 +87,9 @@ wrong. `.env.dist` has them all.
 | `METUBE_PUBLIC_URL` | none | MeTube's own page, for the menu's *Open MeTube* |
 | `METUBE_USERNAME`, `METUBE_PASSWORD` | none | Basic auth, when MeTube asks for it |
 | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | none | A Cloudflare Access service token, when MeTube is reached through Access |
-| `DATA_DIR` | `data` (`/data` in the image) | Where positions, favourites and channel names are kept |
+| `DATA_DIR` | `data` (`/data` in the image) | Where positions, favourites, channel names, views and likes are kept |
 | `SUBTITLE_LANGS` | `fr,en` | Subtitle languages looked for beside a video, as yt-dlp names them |
-| `CHANNEL_LOOKUP` | `on` | `off` stops asking YouTube for channel names |
+| `CHANNEL_LOOKUP` | `on` | `off` stops asking YouTube for channel names, views and likes |
 | `PROFILE_HEADERS` | none | Headers naming the signed-in person, so each has their own positions and favourites |
 | `PORT` | `4320` | |
 | `HOST` | `127.0.0.1`, and `0.0.0.0` in the image | The address listened on: this machine only, unless it runs as the image behind a gate |
@@ -115,9 +116,10 @@ write that header.
 - **Your MeTube**: `GET /version`, `GET /history`, `POST /add`, `POST /delete`, and the files under
   `/download/` and `/audio_download/`, which the server pipes to the browser with their ranges.
   A redirect is never followed: it means a sign-in page is in the way, and the page says so.
-- **YouTube**, twice, and only for YouTube videos: thumbnails are loaded by the browser from
-  `i.ytimg.com`, and the server asks `youtube.com/oembed` for each video's channel name, once
-  (`CHANNEL_LOOKUP=off` to stop).
+- **YouTube**, and only for YouTube videos: thumbnails are loaded by the browser from
+  `i.ytimg.com`; the server asks `youtube.com/oembed` for each video's channel name, once, and
+  reads the page of a video you open for its views and likes, at most once a day
+  (`CHANNEL_LOOKUP=off` stops both). It sends no account and no cookie.
 - Nothing else: no analytics, no fonts or scripts from elsewhere, no account.
 
 ## Development

@@ -9,6 +9,7 @@ import { createApp } from "./app.ts";
 import { createChannelLookup } from "./channels.ts";
 import { ConfigError, readConfig } from "./config.ts";
 import { createDemo } from "./demo.ts";
+import { createFiguresLookup } from "./figures.ts";
 import { createMeTube } from "./metube.ts";
 import { openStore } from "./store.ts";
 import { codenameOf } from "./version.ts";
@@ -25,17 +26,20 @@ async function main() {
   if (demo) {
     store.setChannels(demo.channels);
     store.setChannelUrls(demo.channelUrls);
+    for (const [id, figures] of Object.entries(demo.figures)) store.setFigures(id, figures);
     for (const [key, progress] of Object.entries(demo.progress)) store.setProgress("everyone", key, progress);
     demo.favourites.forEach((key, n) => { store.setFavourite("everyone", key, Date.now() - n); });
   }
   const metube = createMeTube(demo ? "http://demo" : config.metubeUrl, config, demo ? demo.fetch : fetch);
   const lookup = createChannelLookup(store, fetch, config.channelLookup);
+  const figures = createFiguresLookup(store, fetch, config.channelLookup);
 
   const handle = await createApp({
     config,
     metube,
     store,
     lookup,
+    figures,
     // The demo's videos do not exist: each gets a drawn cover.
     ...(demo ? { thumbs: () => null } : {}),
     version: pkg.version,

@@ -8,6 +8,7 @@ import { createApp } from "../src/app.ts";
 import { createChannelLookup } from "../src/channels.ts";
 import { readConfig } from "../src/config.ts";
 import { createDemo } from "../src/demo.ts";
+import { createFiguresLookup } from "../src/figures.ts";
 import type { Library } from "../src/library.ts";
 import { createMeTube } from "../src/metube.ts";
 import { CSP, WORKER_CSP } from "../src/security.ts";
@@ -23,8 +24,9 @@ before(async () => {
   const demo = createDemo({ clip: join(root, "demo", "clip.mp4"), now: () => clock });
   const store = await openStore(null);
   store.setChannels(demo.channels);
+  for (const [id, figures] of Object.entries(demo.figures)) store.setFigures(id, figures);
   const config = readConfig({ METUBE_URL: "demo", PROFILE_HEADERS: "x-forwarded-email", NODE_ENV: "production" });
-  const handle = await createApp({ config, metube: createMeTube("http://demo", config, demo.fetch), store, lookup: createChannelLookup(store, fetch, false), thumbs: () => null, version: "9.9.9", codename: "Essai", publicDir: join(root, "public"), now: () => clock });
+  const handle = await createApp({ config, metube: createMeTube("http://demo", config, demo.fetch), store, lookup: createChannelLookup(store, fetch, false), figures: createFiguresLookup(store, fetch, false), thumbs: () => null, version: "9.9.9", codename: "Essai", publicDir: join(root, "public"), now: () => clock });
   server = createServer((req, res) => void handle(req, res));
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -115,6 +117,16 @@ test("remembers a position per person, and shelves the video to resume", async (
   assert.equal(mine.items.find((i) => i.id === id)?.progress?.watched, true);
   assert.equal((await post(`/api/watched/${id}`, { watched: false }, { ...own(), "X-Forwarded-Email": "a@example.org" })).status, 204);
   assert.ok((await library({ "X-Forwarded-Email": "a@example.org" })).unwatched.includes(id));
+});
+
+test("gives a video's views and likes, and nulls for what is not known", async () => {
+  const items = (await library()).items;
+  const figures = async (title: RegExp) => (await fetch(`${base}/api/figures/${items.find((i) => title.test(i.title))?.id}`)).json();
+  assert.deepEqual(await figures(/28 mm/), { views: 1_214_806, likes: 48_312 });
+  assert.deepEqual(await figures(/contre-jour/), { views: 312_954, likes: null });
+  assert.deepEqual(await figures(/horloger/), { views: null, likes: null }, "never read");
+  assert.deepEqual(await figures(/API du web/), { views: null, likes: null }, "not on YouTube");
+  assert.equal((await fetch(`${base}/api/figures/unknown000`)).status, 404);
 });
 
 test("keeps favourites per person, the last chosen first", async () => {
@@ -228,7 +240,7 @@ test("when MeTube stops answering, the last list stays and the answer says so", 
   const store = await openStore(null);
   const config = readConfig({ METUBE_URL: "demo", NODE_ENV: "production" });
   const flaky = createMeTube("http://demo", config, (url, init) => (down ? Promise.reject(new TypeError("fetch failed")) : demo.fetch(url, init)));
-  const handle = await createApp({ config, metube: flaky, store, lookup: createChannelLookup(store, fetch, false), thumbs: () => null, version: "9.9.9", codename: "", publicDir: join(root, "public"), now: () => clock });
+  const handle = await createApp({ config, metube: flaky, store, lookup: createChannelLookup(store, fetch, false), figures: createFiguresLookup(store, fetch, false), thumbs: () => null, version: "9.9.9", codename: "", publicDir: join(root, "public"), now: () => clock });
   const other = createServer((req, res) => void handle(req, res));
   await new Promise<void>((resolve) => other.listen(0, "127.0.0.1", resolve));
   const at = `http://127.0.0.1:${(other.address() as AddressInfo).port}`;

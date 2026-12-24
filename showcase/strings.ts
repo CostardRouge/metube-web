@@ -67,9 +67,9 @@ export const en = {
   under1: "One process, no dependency",
   under1Body: "A Node.js server that runs its TypeScript directly. Nothing to build, no package to update behind your back.",
   under2: "MeTube stays the source of truth",
-  under2Body: "The library is read from your MeTube each time. The only file kept holds positions, favourites and channel names.",
+  under2Body: "The library is read from your MeTube each time. The only file kept holds positions, favourites, channel names, views and likes.",
   under3: "Your MeTube, YouTube, nobody else",
-  under3Body: "YouTube gives the thumbnails and the channel names. No analytics, no account, no font from elsewhere.",
+  under3Body: "YouTube gives the thumbnails, the channel names, the views and the likes. No analytics, no account, no font from elsewhere.",
   under4: "Yours, in your language",
   under4Body: "English and French, light and dark. Positions and favourites belong to each person when your gate says who is there.",
 
@@ -162,9 +162,9 @@ export const fr: Record<keyof typeof en, string> = {
   under1: "Un seul processus, aucune dépendance",
   under1Body: "Un serveur Node.js qui exécute directement son TypeScript. Rien à compiler, aucun paquet à mettre à jour dans votre dos.",
   under2: "MeTube reste la référence",
-  under2Body: "La bibliothèque est relue dans votre MeTube à chaque fois. Le seul fichier gardé contient les positions, les favoris et les noms de chaînes.",
+  under2Body: "La bibliothèque est relue dans votre MeTube à chaque fois. Le seul fichier gardé contient les positions, les favoris, les noms de chaînes, les vues et les likes.",
   under3: "Votre MeTube, YouTube, personne d’autre",
-  under3Body: "YouTube donne les vignettes et les noms de chaînes. Pas de mesure d’audience, pas de compte, pas de police venue d’ailleurs.",
+  under3Body: "YouTube donne les vignettes, les noms de chaînes, les vues et les likes. Pas de mesure d’audience, pas de compte, pas de police venue d’ailleurs.",
   under4: "À vous, dans votre langue",
   under4Body: "En français et en anglais, en clair et en sombre. Positions et favoris sont propres à chacun quand votre portail dit qui est là.",
 

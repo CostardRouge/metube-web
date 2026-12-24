@@ -17,7 +17,7 @@ export type Config = {
   /** Where playback positions and channel names are kept. */
   dataDir: string;
   subtitleLangs: string[];
-  /** Ask YouTube's oEmbed for the channel of each video (titles and thumbnails need nothing). */
+  /** Ask YouTube for the channel of each video, and for the views and likes of the one opened (titles and thumbnails need nothing). */
   channelLookup: boolean;
   /** Request headers naming the signed-in person, first one present wins: each gets their own positions. */
   profileHeaders: string[];

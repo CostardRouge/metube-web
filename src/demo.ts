@@ -4,6 +4,7 @@
 // also what the tests talk to. Nothing here is a real video or channel.
 
 import { readFile } from "node:fs/promises";
+import type { Figures } from "./figures.ts";
 import type { Progress } from "./library.ts";
 import type { FetchLike } from "./metube.ts";
 
@@ -60,6 +61,25 @@ const LIBRARY: Entry[] = [
   { url: "https://videos.example.org/w/2k9fq", id: "2k9fq", title: "Conférence — ce que les API du web savent déjà faire", channel: "", age: 44, size: 880_000_000, quality: "1080", format: "mp4" },
 ];
 
+/** Views and likes, as made up as the rest. null: an author who hides the likes; a video left out: nothing known. */
+const FIGURES: Record<string, [views: number, likes: number | null]> = {
+  lumiere0001: [1_214_806, 48_312],
+  lumiere0002: [86_420, 5_107],
+  lumiere0003: [312_954, null],
+  lumiere0004: [7_803, 642],
+  machines001: [2_450_118, 131_706],
+  machines002: [401_377, 22_980],
+  machines003: [58_214, 4_466],
+  machines005: [964_002, 51_239],
+  cartes00001: [177_350, 9_821],
+  cartes00002: [3_902_641, 88_075],
+  onze0000001: [12_688, 1_930],
+  onze0000002: [954, 1],
+  onze0000004: [640_219, 30_544],
+  pasdecote01: [23_871, 1_402],
+  fabrique001: [148_066, 7_315],
+};
+
 /** Seconds a demo download takes, from the moment it is added. */
 const DOWNLOAD_SECONDS = 25;
 
@@ -74,6 +94,8 @@ export type Demo = {
   channels: Record<string, string>;
   /** Their pages, on a host that is nobody's. */
   channelUrls: Record<string, string>;
+  /** Views and likes, by video ID. */
+  figures: Record<string, Figures>;
   /** A few positions, by MeTube key, so the library opens with something to resume and something watched. */
   progress: Record<string, Progress>;
   /** A few favourites, by MeTube key, the last chosen first. */
@@ -190,5 +212,6 @@ export function createDemo(options: { clip?: string; now?: () => number } = {}):
   const channels: Record<string, string> = Object.fromEntries(LIBRARY.filter((e) => e.channel).map((e) => [e.id, e.channel]).concat([["cartes00004", "Cartes & Territoires"]]));
   const channelUrls = Object.fromEntries(Object.entries(channels).map(([id, name]) => [id, `https://example.org/channels/${encodeURIComponent(name)}`]));
   const favourites = [at("onze0000004"), at("onze0000002"), at("pasdecote01")];
-  return { fetch: fetchImpl, progress, favourites, channels, channelUrls };
+  const figures = Object.fromEntries(Object.entries(FIGURES).map(([id, [views, likes]]) => [id, { views, likes, at: born }]));
+  return { fetch: fetchImpl, progress, favourites, channels, channelUrls, figures };
 }

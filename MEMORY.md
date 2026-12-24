@@ -26,7 +26,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - It mirrors MeTube TV (channels, resume, delete once watched) and adds what a browser has and a TV has not: search, a keyboard, pasting a link, the same position on every device.
 - Small on purpose: one process without dependencies, one data file, nothing in the background.
 - It stands behind MeTube's own gate and adds no account of its own.
-- MeTube stays the source of truth: nothing is kept but positions, favourites and channel names.
+- MeTube stays the source of truth: nothing is kept but positions, favourites and what YouTube gave (channel names, views, likes).
 
 ## Decisions at a glance (details in the topic files)
 
@@ -53,6 +53,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - 2026-12-22 — **Looked at in Chromium and in the iOS 18.3 simulator's Safari** (behind a stand-in gate: sign-in, playback, the video in its corner, offline, the home-screen icon and name). Untried: a real iPhone or Android, the installed app opened on its own window, AirPlay, Safari on a Mac, the pull-down gesture under a real thumb, a video floating by itself in a real Chrome (2026-12-23).
 - 2026-12-22 — **The name and the codenames are his to confirm**: "MeTube Web" is the working name; the codenames are words of the projection booth, French, alphabetical (0.1.0 Amorce).
 - 2026-12-22 — **The image is still private** although the repository is public: only the owner can change it, on the package's settings page. Until then the showcase's install commands fail for a visitor.
+- 2026-12-24 — **The captures of the player** (`docs/screenshots/player.jpg`, `showcase/screens/player*`, `phone-player*`) predate the title on its full width and the views and likes: to take again from the demo.
 - 2026-12-22 — Not built, each its own commit when asked: keeping a video on the phone to watch it offline; MeTube TV reading and writing its positions here, so the TV and the browsers share them; choosing quality and format when adding; a playlist view.
 
 ## Topic files — read before touching the area

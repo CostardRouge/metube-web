@@ -38,6 +38,8 @@ export const api = {
     return data ? { library: data, etag: next } : null;
   },
   watch: async (id) => (await call(`/api/watch/${id}`)).data,
+  /** Views and likes on YouTube, null when unknown. The server may ask YouTube first: a second or two. */
+  figures: async (id) => (await call(`/api/figures/${id}`)).data,
   progress: (id, body) => call(`/api/progress/${id}`, { method: "POST", body }),
   watched: (id, watched) => call(`/api/watched/${id}`, { method: "POST", body: { watched } }),
   favourite: (id, favourite) => call(`/api/favourite/${id}`, { method: "POST", body: { favourite } }),
