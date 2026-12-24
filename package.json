@@ -1,6 +1,6 @@
 {
   "name": "metube-web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A watching room for a self-hosted MeTube: browse what it downloaded, play it in the browser, pick it up on another device, delete it once watched",
   "scripts": {
     "start": "node src/server.ts",

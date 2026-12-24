@@ -8,6 +8,8 @@ in alphabetical order.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24 — Bobine
+
 ### Added
 
 - Repeat, for music: a button under the video (or `R`) plays it again and again
