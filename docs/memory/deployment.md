@@ -22,4 +22,4 @@ Read before touching the Dockerfile, the compose example, the image workflow or 
 
 ## Data and its backup (C18)
 
-`/data/state.json`, in a named volume. Losing it loses where each video stopped and the channel names (asked again within a minute); the videos are MeTube's. The home lab's backup takes the Docker volumes; nothing here needs a dump or a restore script.
+`/data/state.json`, in a named volume. Losing it loses where each video stopped and the channel names (asked again within a minute); the videos are MeTube's. Nothing here needs a dump or a restore script, but the home lab's backup does **not** take every Docker volume: it reads a list of names (corrected 2026-12-24; this file said otherwise, and the volume was missing from the list's template). The `homelab` repository's template names it since then; the live list on the machine is the owner's to edit. **How to apply**: a new volume here means a new line there.
