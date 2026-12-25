@@ -110,10 +110,12 @@ kbd { font: 600 13px/1 var(--sans); border-radius: 5px; padding: 5px 8px; color:
 /* The shell: a bar that stays, the rail, the wall */
 .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; height: 76px; padding: 0 32px 0 16px; background: var(--paper); }
 .top-start { display: flex; align-items: center; gap: 6px; flex: none; min-width: calc(var(--rail) - 2px); }
-.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; flex: none; }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 44px; flex: none; padding-left: 12px; }
 .brand svg { width: 38px; height: 38px; }
 .brand b { font: 700 27px/1 var(--sans); letter-spacing: -0.035em; }
 .brand small { font-size: 13px; color: var(--muted); }
+/* At the end of the lists' column, before the search: it does not move when they fold */
+.top .fold { margin-left: auto; }
 .back { min-width: 0; max-width: 260px; padding: 0 18px 0 14px; }
 .back span { overflow: hidden; text-overflow: ellipsis; }
 .search { position: relative; flex: 1; max-width: 560px; display: flex; align-items: center; }
@@ -337,7 +339,10 @@ dialog.sheet dd { margin: 0; }
   [data-view="stage"] .brand { display: none; }
   .top .back { width: 44px; padding: 0; flex: none; background: none; margin-left: -10px; }
   .back span { display: none; }
-  .top .btn.fold { margin: 0 0 0 -11px; }
+  .top .btn.fold { margin: 0; }
+  .top .back { order: -1; }
+  .brand { padding-left: 0; }
+  .top [hidden] { display: none; }
   /* In the library the strip is always there */
   [data-view="library"] .fold { display: none; }
   .brand b, .brand small, .search kbd, .btn .wide { display: none; }
