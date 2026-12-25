@@ -101,3 +101,8 @@ test("the header and the rail are built once, for the library and for the page o
   assert.match(css, /\[data-rail="closed"\] \.rail \{ transform: translateX\(-100%\); visibility: hidden; \}/);
   assert.doesNotMatch(css, /\.stage \{\s*--paper/);
 });
+
+test("the logo is the first thing in the header, and the button that folds the lists comes after it", async () => {
+  const app = await readFile(join(root, "public", "app.js"), "utf8");
+  assert.match(app, /\{ class: "top-start" \}, brand, fold\),\s*back,/);
+});

@@ -10,8 +10,8 @@ in alphabetical order.
 
 ### Added
 
-- The lists on the left fold away with a button beside the logo, and unfold the
-  same way. The choice is remembered, apart for the library and for the page of
+- The lists on the left fold away with a button just before the search, and
+  unfold the same way. The choice is remembered, apart for the library and for the page of
   a video, where they are folded at first.
 
 ### Changed

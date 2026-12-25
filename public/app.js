@@ -117,7 +117,7 @@ app.replaceChildren(
   h(
     "header",
     { class: "top" },
-    h("div", { class: "top-start" }, fold, brand),
+    h("div", { class: "top-start" }, brand, fold),
     back,
     h("label", { class: "search" }, icon("search", 20), search, h("kbd", {}, "/")),
     h(
