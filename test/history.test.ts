@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { filePath, hostOf, isAudio, parseHistory, subtitlePath, videoId } from "../src/history.ts";
+import { filePath, hostOf, isAudio, isFrom, parseHistory, subtitlePath, videoId } from "../src/history.ts";
 
 const done = (extra: Record<string, unknown> = {}) => ({ url: "https://www.youtube.com/watch?v=abcdefghijk", id: "abcdefghijk", title: "A title", status: "finished", filename: "A title.mp4", timestamp: 1_767_000_000_000_000_000, ...extra });
 
@@ -64,4 +64,11 @@ test("builds the file's path as MeTube serves it, each segment encoded and no wa
 test("names the site of a URL", () => {
   assert.equal(hostOf("https://www.example.org/a"), "example.org");
   assert.equal(hostOf("not a url"), null);
+});
+
+test("knows the download a link led to, under MeTube's own address for it", () => {
+  const [d] = parseHistory({ done: [done()] });
+  assert.ok(d);
+  for (const url of ["https://www.youtube.com/watch?v=abcdefghijk", "https://youtu.be/abcdefghijk", "https://m.youtube.com/watch?v=abcdefghijk&t=30"]) assert.equal(isFrom(d, url), true, url);
+  for (const url of ["https://youtu.be/zzzzzzzzzzz", "https://www.youtube.com/playlist?list=PL1", "https://example.org/abcdefghijk"]) assert.equal(isFrom(d, url), false, url);
 });

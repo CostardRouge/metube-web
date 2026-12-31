@@ -27,21 +27,22 @@ async function main() {
     store.setChannels(demo.channels);
     store.setChannelUrls(demo.channelUrls);
     for (const [id, figures] of Object.entries(demo.figures)) store.setFigures(id, figures);
-    for (const [key, progress] of Object.entries(demo.progress)) store.setProgress("everyone", key, progress);
-    demo.favourites.forEach((key, n) => { store.setFavourite("everyone", key, Date.now() - n); });
+    for (const [key, progress] of Object.entries(demo.progress)) store.setProgress(demo.visitor, key, progress);
+    demo.favourites.forEach((key, n) => { store.setFavourite(demo.visitor, key, Date.now() - n); });
+    for (const [key, owners] of Object.entries(demo.owners)) store.setOwners(key, owners);
   }
   const metube = createMeTube(demo ? "http://demo" : config.metubeUrl, config, demo ? demo.fetch : fetch);
   const lookup = createChannelLookup(store, fetch, config.channelLookup);
   const figures = createFiguresLookup(store, fetch, config.channelLookup);
 
   const handle = await createApp({
-    config,
+    config: demo ? { ...config, mainProfile: demo.visitor } : config,
     metube,
     store,
     lookup,
     figures,
     // The demo's videos do not exist: each gets a drawn cover.
-    ...(demo ? { thumbs: () => null } : {}),
+    ...(demo ? { thumbs: () => null, visitor: demo.visitor } : {}),
     version: pkg.version,
     codename,
     publicDir: join(root, "public"),

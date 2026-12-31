@@ -32,6 +32,9 @@ The screenshots show the demo library: made-up titles and channels, drawn covers
   page (a bar at the bottom on a phone), and its picture turns blue as it goes.
 - **An app on the phone**: add it to the home screen (its icon and name work behind a sign-in gate
   too). Without a network it opens on the library as it was last read; videos need the connection.
+- **My videos, or everyone's**, when several people share it: a switch above the lists. The videos
+  whose link you pasted are yours, any other can be added to yours from its menu, and the lists and
+  the channels follow the switch. What to resume, the favourites and the search look everywhere.
 - **Favourites**, per person, with their own list. A favourite keeps its colours once watched.
 - **At the end of a video**: keep it, watch it again, delete it from MeTube, or play the next one.
   *Keep* has the focus, so Enter never deletes by accident.
@@ -87,10 +90,11 @@ wrong. `.env.dist` has them all.
 | `METUBE_PUBLIC_URL` | none | MeTube's own page, for the menu's *Open MeTube* |
 | `METUBE_USERNAME`, `METUBE_PASSWORD` | none | Basic auth, when MeTube asks for it |
 | `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` | none | A Cloudflare Access service token, when MeTube is reached through Access |
-| `DATA_DIR` | `data` (`/data` in the image) | Where positions, favourites, channel names, views and likes are kept |
+| `DATA_DIR` | `data` (`/data` in the image) | Where positions, favourites, whose each video is, channel names, views and likes are kept |
 | `SUBTITLE_LANGS` | `fr,en` | Subtitle languages looked for beside a video, as yt-dlp names them |
 | `CHANNEL_LOOKUP` | `on` | `off` stops asking YouTube for channel names, views and likes |
 | `PROFILE_HEADERS` | none | Headers naming the signed-in person, so each has their own positions and favourites |
+| `MAIN_PROFILE` | none | Whose the videos are when nobody claimed them (those already there, those sent from MeTube's page or its extension): that person as the header names them. Without it, they show under *Everyone* only |
 | `PORT` | `4320` | |
 | `HOST` | `127.0.0.1`, and `0.0.0.0` in the image | The address listened on: this machine only, unless it runs as the image behind a gate |
 
@@ -108,8 +112,33 @@ beside a MeTube.
 MeTube holds, so put them behind the same gate as MeTube itself (a reverse proxy with
 authentication, Cloudflare Access, oauth2-proxy) and publish no port. When that gate writes the
 person's email in a header, name the header in `PROFILE_HEADERS` and each person keeps their own
-positions; leave it empty when the port is reachable without the gate, because anyone could then
-write that header.
+positions, favourites and videos; leave it empty when the port is reachable without the gate,
+because anyone could then write that header. This separates what each person sees first; it
+protects nothing: everyone still sees, and can delete, every video.
+
+There is no account to create and no provider to choose here: the gate you already have does it.
+
+| Gate | `PROFILE_HEADERS` |
+| --- | --- |
+| Cloudflare Access | `cf-access-authenticated-user-email` |
+| oauth2-proxy in front (any OIDC provider: Google, Keycloak, Authentik…) | `x-forwarded-email` |
+| oauth2-proxy or Authelia asked by the reverse proxy (forward auth) | `x-auth-request-email` or `remote-email`, once the proxy copies it |
+| Basic auth | the header your proxy writes the user name in |
+
+Basic auth with Caddy, for instance, with `PROFILE_HEADERS=x-forwarded-user` and
+`MAIN_PROFILE=camille`:
+
+```
+videos.example.org {
+	basic_auth {
+		camille <what `caddy hash-password` prints>
+		alex <the same for the second person>
+	}
+	reverse_proxy metube-web:4320 {
+		header_up X-Forwarded-User {http.auth.user.id}
+	}
+}
+```
 
 ## What it talks to
 

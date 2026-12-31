@@ -36,3 +36,9 @@ test("lower-cases the header names, and keeps a language as yt-dlp writes it", (
   assert.deepEqual(c.profileHeaders, ["cf-access-authenticated-user-email", "x-forwarded-email"]);
   assert.deepEqual(c.subtitleLangs, ["fr", "pt-BR"]);
 });
+
+test("the main account is spelled as the headers are read, and means nothing without them", () => {
+  assert.equal(readConfig({ METUBE_URL: "demo" }).mainProfile, "");
+  assert.equal(readConfig({ METUBE_URL: "http://metube:8081", PROFILE_HEADERS: "x-forwarded-email", MAIN_PROFILE: " A@Example.org " }).mainProfile, "a@example.org");
+  assert.throws(() => readConfig({ METUBE_URL: "http://metube:8081", MAIN_PROFILE: "a@example.org" }), /PROFILE_HEADERS/);
+});

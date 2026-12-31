@@ -21,6 +21,8 @@ export type Config = {
   channelLookup: boolean;
   /** Request headers naming the signed-in person, first one present wins: each gets their own positions. */
   profileHeaders: string[];
+  /** Whose the videos are when nobody claimed them: the person those headers name for the main account. Empty: nobody's. */
+  mainProfile: string;
   /** MeTube's own page, for the menu's "Open MeTube". Empty: no link. */
   metubePublicUrl: string;
   /** Outside production the pages' files are read again at each request, so an edit shows on reload. */
@@ -40,6 +42,9 @@ const list = (value: string | undefined): string[] =>
     .split(",")
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
+
+/** A person as a header names them, or as MAIN_PROFILE does: the same spelling for both. */
+export const profileName = (value: string | undefined): string => (value ?? "").trim().toLowerCase().slice(0, 120);
 
 export function readConfig(env: Record<string, string | undefined>): Config {
   const problems: string[] = [];
@@ -80,6 +85,9 @@ export function readConfig(env: Record<string, string | undefined>): Config {
   const badHeader = profileHeaders.find((h) => !/^[a-z0-9-]+$/.test(h));
   if (badHeader) problems.push(`PROFILE_HEADERS holds something that is not a header name: ${badHeader}`);
 
+  const mainProfile = profileName(env.MAIN_PROFILE);
+  if (mainProfile && !profileHeaders.length && !demo) problems.push("MAIN_PROFILE needs PROFILE_HEADERS: without them nobody is told apart");
+
   const publicUrl = (env.METUBE_PUBLIC_URL ?? "").trim();
   if (publicUrl && !/^https?:\/\/[^\s]+$/.test(publicUrl)) problems.push(`METUBE_PUBLIC_URL is not an http(s) address: ${publicUrl}`);
 
@@ -99,6 +107,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     subtitleLangs,
     channelLookup: lookup === "on" && !demo,
     profileHeaders,
+    mainProfile,
     metubePublicUrl: publicUrl,
     dev,
   };

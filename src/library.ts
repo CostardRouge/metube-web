@@ -30,11 +30,20 @@ export type Item = {
   thumb: { small: string; large: string; fallback: string };
   progress: Progress | null;
   favourite: boolean;
+  /** Among this person's own videos; null when nobody is told apart. */
+  mine: boolean | null;
+  /** Whose it is when it is not theirs, by name. */
+  owners: string[];
 };
 
 export type Channel = { name: string; ids: string[]; latest: number };
 
+/** Who looks at the library, and the half of it the page opens on. */
+export type Person = { id: string; name: string; opens: "mine" | "everyone" };
+
 export type Library = {
+  /** null when nothing in front names anybody: the library is then one, with no halves. */
+  person: Person | null;
   items: Item[];
   resume: string[];
   favourites: string[];
@@ -47,6 +56,12 @@ export type Library = {
 export function idOf(key: string): string {
   return createHash("sha256").update(key).digest("base64url").slice(0, 16);
 }
+
+/** What a person is called on screen: an email without its domain. */
+export const nameOf = (profile: string): string => profile.split("@")[0] || profile;
+
+/** Whose a video is: those who have it among theirs, else the main account, since MeTube never says who sent it. */
+export const ownersOf = (key: string, owners: Record<string, string[]>, main: string): string[] => (Object.hasOwn(owners, key) ? (owners[key] as string[]) : main ? [main] : []);
 
 export const resumable = (p: Progress | null | undefined): boolean => !!p && p.position > 0 && !p.watched;
 const started = (p: Progress | null | undefined): boolean => !!p && (p.watched || p.position > 0);
@@ -66,12 +81,14 @@ export const youtubeThumbs: Thumbs = (d) => {
   return id ? { small: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, large: `https://i.ytimg.com/vi/${id}/maxresdefault.jpg` } : null;
 };
 
-export function buildLibrary(downloads: Download[], progress: Record<string, Progress>, names: Record<string, string>, thumbs: Thumbs = youtubeThumbs, { favourites = {}, channelUrls = {} }: { favourites?: Record<string, number>; channelUrls?: Record<string, string> } = {}): Library {
+export function buildLibrary(downloads: Download[], progress: Record<string, Progress>, names: Record<string, string>, thumbs: Thumbs = youtubeThumbs, { favourites = {}, channelUrls = {}, owners = {}, person = null, main = "" }: { favourites?: Record<string, number>; channelUrls?: Record<string, string>; owners?: Record<string, string[]>; person?: string | null; main?: string } = {}): Library {
   const keyed = downloads.map((d) => ({ d, id: idOf(d.key), p: progress[d.key] ?? null }));
   const items: Item[] = keyed.map(({ d, id, p }) => {
     // Kept for a year by the browser: a new drawing (thumb.ts) takes a new number.
     const cover = `/thumb/${id}.svg?v=2`;
     const t = thumbs(d, id);
+    const whose = person === null ? [] : ownersOf(d.key, owners, main);
+    const mine = person === null ? null : whose.includes(person);
     return {
       id,
       title: d.title,
@@ -92,6 +109,8 @@ export function buildLibrary(downloads: Download[], progress: Record<string, Pro
       thumb: { small: t?.small ?? cover, large: t?.large ?? cover, fallback: cover },
       progress: d.state === "done" ? p : null,
       favourite: d.state === "done" && Object.hasOwn(favourites, d.key),
+      mine,
+      owners: mine ? [] : whose.map(nameOf),
     };
   });
 
@@ -120,7 +139,9 @@ export function buildLibrary(downloads: Download[], progress: Record<string, Pro
     })
     .sort((a, b) => (a.name === "" ? 1 : 0) - (b.name === "" ? 1 : 0) || b.latest - a.latest);
 
-  return { items, resume: resume.map((e) => e.id), favourites: liked.map((e) => e.id), active: active.map((e) => e.id), unwatched: unwatched.map((e) => e.id), channels };
+  // Without a main account the videos already there are nobody's: opening on one's own would show an empty page.
+  const who: Person | null = person === null ? null : { id: person, name: nameOf(person), opens: main ? "mine" : "everyone" };
+  return { person: who, items, resume: resume.map((e) => e.id), favourites: liked.map((e) => e.id), active: active.map((e) => e.id), unwatched: unwatched.map((e) => e.id), channels };
 }
 
 /** What plays after `id`: the rest of its channel, newest first, then what was never started elsewhere. */

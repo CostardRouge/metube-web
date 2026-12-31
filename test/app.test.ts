@@ -258,3 +258,74 @@ test("when MeTube stops answering, the last list stays and the answer says so", 
     other.close();
   }
 });
+
+test("whose a video is: whoever pasted its link, the main account otherwise, and anyone who takes it", async () => {
+  const at = "https://www.youtube.com/watch?v=";
+  const listed: string[] = [`${at}already0001`, `${at}already0002`];
+  const failed = `${at}failed00001`;
+  let arrivals: Record<string, string[]> = {};
+  let meanwhile: () => Promise<void> = async () => {};
+  const answer = (data: unknown) => new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } });
+  const config = readConfig({ METUBE_URL: "http://metube", PROFILE_HEADERS: "x-forwarded-email", MAIN_PROFILE: "Main@example.org", NODE_ENV: "production" });
+  const metube = createMeTube("http://metube", config, async (url, init) => {
+    if (!url.endsWith("/add")) return answer({ done: [...listed.map((key) => ({ url: key, title: key, status: "finished", filename: "v.mp4" })), { url: failed, title: failed, status: "error" }] });
+    // MeTube files a link under the page's own address, and a playlist under each of its videos.
+    const { url: link } = JSON.parse(String(init?.body)) as { url: string };
+    await meanwhile();
+    for (const key of arrivals[link] ?? []) if (!listed.includes(key)) listed.push(key);
+    return answer({ status: "ok" });
+  });
+  const store = await openStore(null);
+  const handle = await createApp({ config, metube, store, lookup: createChannelLookup(store, fetch, false), figures: createFiguresLookup(store, fetch, false), version: "9.9.9", codename: "", publicDir: join(root, "public") });
+  const shared = createServer((req, res) => void handle(req, res));
+  await new Promise<void>((resolve) => shared.listen(0, "127.0.0.1", resolve));
+  const home = `http://127.0.0.1:${(shared.address() as AddressInfo).port}`;
+  const as = (who: string | null) => ({ Origin: home, "Content-Type": "application/json", ...(who ? { "X-Forwarded-Email": `${who}@example.org` } : {}) });
+  const send = async (who: string | null, path: string, body: unknown) => (await fetch(`${home}${path}`, { method: "POST", headers: as(who), body: JSON.stringify(body) })).status;
+  const seen = async (who: string | null) => (await (await fetch(`${home}/api/library`, { headers: as(who) })).json()) as Library;
+  const mine = async (who: string) => (await seen(who)).items.filter((i) => i.mine).map((i) => i.source.slice(at.length)).sort();
+  try {
+    assert.deepEqual(await mine("main"), ["already0001", "already0002", "failed00001"]);
+    assert.deepEqual(await mine("other"), []);
+
+    // A short link, listed under its long address.
+    arrivals = { "https://youtu.be/pasted00001": [`${at}pasted00001`] };
+    assert.equal(await send("other", "/api/add", { url: "https://youtu.be/pasted00001" }), 204);
+    assert.deepEqual(await mine("other"), ["pasted00001"]);
+    assert.equal((await mine("main")).includes("pasted00001"), false);
+    assert.deepEqual((await seen("main")).items.find((i) => i.source.endsWith("pasted00001"))?.owners, ["other"]);
+
+    // A playlist, while somebody else pastes a video of their own.
+    const list = "https://www.youtube.com/playlist?list=PL1";
+    arrivals = { [list]: [`${at}playlist001`, `${at}playlist002`], [`${at}between0001`]: [`${at}between0001`] };
+    meanwhile = async () => {
+      meanwhile = async () => {};
+      await send("main", "/api/add", { url: `${at}between0001` });
+    };
+    await send("other", "/api/add", { url: list });
+    assert.deepEqual(await mine("other"), ["pasted00001", "playlist001", "playlist002"]);
+    assert.ok((await mine("main")).includes("between0001"));
+
+    // Pasting what is already there shares it; trying a failed one again does not.
+    await send("other", "/api/add", { url: `${at}already0001` });
+    await send("other", "/api/add", { url: failed, retry: true });
+    assert.deepEqual(await mine("other"), ["already0001", "pasted00001", "playlist001", "playlist002"]);
+    assert.ok((await mine("main")).includes("already0001"));
+
+    // By hand, one way and the other.
+    const id = (await seen("other")).items.find((i) => i.source.endsWith("already0002"))?.id;
+    assert.equal(await send("other", `/api/mine/${id}`, { mine: true }), 204);
+    assert.ok((await mine("other")).includes("already0002"));
+    assert.ok((await mine("main")).includes("already0002"));
+    assert.equal(await send("main", `/api/mine/${id}`, { mine: false }), 204);
+    assert.equal((await mine("main")).includes("already0002"), false);
+    assert.ok((await mine("other")).includes("already0002"));
+
+    // Nobody named: one library, and nothing to claim.
+    assert.equal((await seen(null)).person, null);
+    assert.equal(await send(null, `/api/mine/${id}`, { mine: true }), 400);
+    assert.equal(await send("main", "/api/mine/unknown000", { mine: true }), 404);
+  } finally {
+    shared.close();
+  }
+});

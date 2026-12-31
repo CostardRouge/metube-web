@@ -13,7 +13,8 @@
 #   4. The tunnel's route to http://traefik:80 with "Protect with Access", then
 #      the DNS record.
 #
-# Stack variables: DOMAIN_NAME (already there), METUBE_WEB_SUB_DOMAIN.
+# Stack variables: DOMAIN_NAME (already there), METUBE_WEB_SUB_DOMAIN,
+# METUBE_WEB_MAIN_PROFILE (the email the videos already there belong to).
 # No secret: MeTube is on the same network and asks for no sign-in there.
 services:
   metube-web:
@@ -32,6 +33,7 @@ services:
       - METUBE_PUBLIC_URL=https://metube.${DOMAIN_NAME}
       # Cloudflare Access names the person: each keeps their own positions.
       - PROFILE_HEADERS=cf-access-authenticated-user-email
+      - MAIN_PROFILE=${METUBE_WEB_MAIN_PROFILE:-}
     volumes:
       - metube-web-data:/data   # where each video stopped; the videos are MeTube's
     networks:

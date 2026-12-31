@@ -1,5 +1,5 @@
-// What is kept between runs: playback positions and favourites per person, and
-// what YouTube gave: channel names and pages, views and likes. One small JSON file, written whole and atomically; no
+// What is kept between runs: playback positions and favourites per person, whose
+// each video is, and what YouTube gave: channel names and pages, views and likes. One small JSON file, written whole and atomically; no
 // file at all in demo mode and in the tests.
 
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
@@ -7,7 +7,7 @@ import { dirname } from "node:path";
 import type { Figures } from "./figures.ts";
 import type { Progress } from "./library.ts";
 
-type Data = { version: 1; progress: Record<string, Record<string, Progress>>; favourites: Record<string, Record<string, number>>; channels: Record<string, string>; channelUrls: Record<string, string>; figures: Record<string, Figures> };
+type Data = { version: 1; progress: Record<string, Record<string, Progress>>; favourites: Record<string, Record<string, number>>; owners: Record<string, string[]>; channels: Record<string, string>; channelUrls: Record<string, string>; figures: Record<string, Figures> };
 
 export type Store = {
   progressOf(profile: string): Record<string, Progress>;
@@ -15,7 +15,10 @@ export type Store = {
   /** When each favourite was chosen (ms), by MeTube key. */
   favouritesOf(profile: string): Record<string, number>;
   setFavourite(profile: string, key: string, since: number | null): void;
-  /** A download deleted from MeTube: nobody's position or favourite survives it. */
+  /** Whose each video is, by MeTube key: the people who have it among theirs. A key left out was never claimed. */
+  owners(): Record<string, string[]>;
+  setOwners(key: string, profiles: string[]): void;
+  /** A download deleted from MeTube: nobody's position or favourite survives it, nor whose it was. */
   forget(key: string): void;
   channels(): Record<string, string>;
   setChannels(found: Record<string, string>): void;
@@ -30,7 +33,7 @@ export type Store = {
   flush(): Promise<void>;
 };
 
-const empty = (): Data => ({ version: 1, progress: {}, favourites: {}, channels: {}, channelUrls: {}, figures: {} });
+const empty = (): Data => ({ version: 1, progress: {}, favourites: {}, owners: {}, channels: {}, channelUrls: {}, figures: {} });
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function readProgress(v: unknown): Progress | null {
@@ -67,6 +70,10 @@ export function parseData(text: string): Data {
       for (const [key, since] of Object.entries(entries)) if (typeof since === "number" && Number.isFinite(since)) kept[key] = since;
       data.favourites[profile] = kept;
     }
+  }
+  if (isRecord(root.owners)) {
+    // An empty list is kept: everybody took the video out of theirs.
+    for (const [key, profiles] of Object.entries(root.owners)) if (Array.isArray(profiles)) data.owners[key] = profiles.filter((p) => typeof p === "string");
   }
   for (const field of ["channels", "channelUrls"] as const) {
     const entries = root[field];
@@ -127,7 +134,13 @@ export async function openStore(file: string | null): Promise<Store> {
       data.favourites[profile] = since === null ? others : { ...others, [key]: since };
       dirty();
     },
+    owners: () => data.owners,
+    setOwners(key, profiles) {
+      data.owners[key] = [...new Set(profiles)];
+      dirty();
+    },
     forget(key) {
+      delete data.owners[key];
       for (const entries of [...Object.values(data.progress), ...Object.values(data.favourites)]) delete entries[key];
       dirty();
     },

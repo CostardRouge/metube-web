@@ -100,6 +100,9 @@ export type Demo = {
   progress: Record<string, Progress>;
   /** A few favourites, by MeTube key, the last chosen first. */
   favourites: string[];
+  /** Who visits the demo; the videos are theirs, but for the few in `owners`. */
+  visitor: string;
+  owners: Record<string, string[]>;
 };
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -213,5 +216,7 @@ export function createDemo(options: { clip?: string; now?: () => number } = {}):
   const channelUrls = Object.fromEntries(Object.entries(channels).map(([id, name]) => [id, `https://example.org/channels/${encodeURIComponent(name)}`]));
   const favourites = [at("onze0000004"), at("onze0000002"), at("pasdecote01")];
   const figures = Object.fromEntries(Object.entries(FIGURES).map(([id, [views, likes]]) => [id, { views, likes, at: born }]));
-  return { fetch: fetchImpl, progress, favourites, channels, channelUrls, figures };
+  // Two people share the demo's MeTube, on a domain that is nobody's.
+  const owners = Object.fromEntries(["cartes00001", "onze0000003", "pasdecote02", "fabrique001"].map((id) => [at(id), ["alex@example.org"]]));
+  return { fetch: fetchImpl, visitor: "camille@example.org", owners, progress, favourites, channels, channelUrls, figures };
 }
