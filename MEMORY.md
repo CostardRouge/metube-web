@@ -49,7 +49,6 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 
 ## Open items (dated; remove when done)
 
-- 2026-12-31 — **The pictures are behind**: the showcase's and the README's do not show the switch nor the initial → `showcase.md` says how they are taken.
 - 2026-12-31 — **Whose a video is was tried on the demo and a stand-in MeTube only**: a link and a playlist pasted by two people on the real one remain to see, and `MAIN_PROFILE` to set in the home lab's stack.
 - 2026-12-22 — **Not wired to the register yet**: the repository exists, but `bin/registry-setup.sh metube-web` in `second-brain` (his token, his machine) has not been run, so `registry.yml` reports nothing.
 - 2026-12-24 — **The data volume's backup is to confirm on the machine**: it was missing from the home lab's list of volumes → `deployment.md`.

@@ -8,7 +8,7 @@ MeTube's own page is made for downloading. This one is made for watching. It is 
 small family, with [MeTube Sender](https://github.com/CostardRouge/metube-extension) (a Chrome
 extension that sends videos to MeTube) and MeTube TV (an Android TV app, which this one mirrors).
 
-![The library: the lists and channels on the left, a wall of pictures, blue where they were watched](docs/screenshots/library.jpg)
+![The library: a switch between my videos and everyone's, the lists and channels on the left, a wall of pictures, blue where they were watched](docs/screenshots/library.jpg)
 
 | The player | On a phone, in French |
 | --- | --- |

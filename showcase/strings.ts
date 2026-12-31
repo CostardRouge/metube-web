@@ -37,7 +37,7 @@ export const en = {
   state3Body: "Printed in blue, and moved to the bottom of the wall.",
   state4: "Favourite",
   state4Body: "It keeps its colours, even once watched.",
-  libraryAlt: "The library: lists and channels on the left, and a wall of pictures. The largest, a loom, is blue up to a white line and in colour after it.",
+  libraryAlt: "The library: on the left a switch between My videos and Everyone, the lists and the channels, then a wall of pictures. The largest, a loom, is blue up to a white line and in colour after it.",
   libraryCaption: "The library. It opens on the video you left unfinished; the channels on the side say how many are left to watch.",
 
   watchTitle: "Then the show begins",
@@ -132,7 +132,7 @@ export const fr: Record<keyof typeof en, string> = {
   state3Body: "Tirée en bleu, et rangée en bas du mur.",
   state4: "Favorite",
   state4Body: "Elle garde ses couleurs, même une fois regardée.",
-  libraryAlt: "La bibliothèque : les listes et les chaînes à gauche, puis un mur d’images. La plus grande, un métier à tisser, est bleue jusqu’à une ligne blanche et en couleur ensuite.",
+  libraryAlt: "La bibliothèque : à gauche un interrupteur entre Mes vidéos et Tout le monde, les listes et les chaînes, puis un mur d’images. La plus grande, un métier à tisser, est bleue jusqu’à une ligne blanche et en couleur ensuite.",
   libraryCaption: "La bibliothèque. Elle s’ouvre sur la vidéo laissée en route ; à côté, chaque chaîne dit combien il en reste à voir.",
 
   watchTitle: "Puis la séance commence",
