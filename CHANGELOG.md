@@ -10,6 +10,13 @@ in alphabetical order.
 
 ### Added
 
+- My videos, or everyone's: when several people share the same MeTube, a switch above
+  the lists shows one's own videos or all of them, and sorts the channels too. A video
+  belongs to whoever pasted its link; the menu of any video adds it to one's own or
+  removes it from them. The search, the favourites and what to resume look everywhere.
+- The settings button shows the initial of the person signed in, and its menu the account.
+- `MAIN_PROFILE`, for whoever runs the server: the person the videos already there belong
+  to. Without it, they show under Everyone.
 - The lists on the left fold away with a button just before the search, and
   unfold the same way. The choice is remembered, apart for the library and for the page of
   a video, where they are folded at first.

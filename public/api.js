@@ -43,8 +43,10 @@ export const api = {
   progress: (id, body) => call(`/api/progress/${id}`, { method: "POST", body }),
   watched: (id, watched) => call(`/api/watched/${id}`, { method: "POST", body: { watched } }),
   favourite: (id, favourite) => call(`/api/favourite/${id}`, { method: "POST", body: { favourite } }),
+  mine: (id, mine) => call(`/api/mine/${id}`, { method: "POST", body: { mine } }),
   remove: async (id) => (await call(`/api/delete/${id}`, { method: "POST", body: {} })).data,
-  add: (url, audio) => call("/api/add", { method: "POST", body: { url, audio } }),
+  /** `retry`: a failed download asked again, which stays whose it was. */
+  add: (url, audio, retry = false) => call("/api/add", { method: "POST", body: { url, audio, retry } }),
   prefs: (body) => call("/api/prefs", { method: "POST", body }),
   /** A last position sent while the page is leaving: a beacon outlives it. */
   beacon(id, body) {

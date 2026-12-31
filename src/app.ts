@@ -10,12 +10,12 @@ import { extname, join } from "node:path";
 import { Readable } from "node:stream";
 import type { ReadableStream } from "node:stream/web";
 import type { ChannelLookup } from "./channels.ts";
-import type { Config } from "./config.ts";
+import { type Config, profileName } from "./config.ts";
 import type { FiguresLookup } from "./figures.ts";
-import { type Download, filePath, subtitlePath, videoId } from "./history.ts";
+import { type Download, filePath, isFrom, subtitlePath, videoId } from "./history.ts";
 import { parseTheme, type Shell, shell } from "./html.ts";
 import { LANGS, type Lang, pickLang } from "./i18n.ts";
-import { buildLibrary, idOf, nextProgress, type Thumbs, upNext, youtubeThumbs } from "./library.ts";
+import { buildLibrary, idOf, nextProgress, ownersOf, type Thumbs, upNext, youtubeThumbs } from "./library.ts";
 import { type ErrorKind, type MeTube, MeTubeError } from "./metube.ts";
 import { acceptableMediaUrl, COMMON_HEADERS, cookie, sameOriginRequest, WORKER_CSP } from "./security.ts";
 import type { Store } from "./store.ts";
@@ -31,6 +31,8 @@ export type Deps = {
   version: string;
   codename: string;
   publicDir: string;
+  /** Who is looking when no header names anybody: the demo's visitor. Left out: nobody in particular. */
+  visitor?: string;
   now?: () => number;
 };
 
@@ -127,14 +129,32 @@ export async function createApp(deps: Deps): Promise<(req: IncomingMessage, res:
 
   // ---- small helpers
 
-  /** Whose positions: the person the gate in front names, else one shared profile. */
-  const profileOf = (req: IncomingMessage): string => {
+  /** The person the gate in front names, or null. */
+  const personOf = (req: IncomingMessage): string | null => {
     for (const name of config.profileHeaders) {
       const value = req.headers[name];
-      const first = (Array.isArray(value) ? value[0] : value)?.trim().toLowerCase();
-      if (first) return first.slice(0, 120);
+      const person = profileName(Array.isArray(value) ? value[0] : value);
+      if (person) return person;
     }
-    return "everyone";
+    return deps.visitor ?? null;
+  };
+  /** Whose positions: that person's, else one shared profile. */
+  const profileOf = (req: IncomingMessage): string => personOf(req) ?? "everyone";
+
+  /**
+   * What a link brought becomes the videos of whoever pasted it. MeTube does
+   * not say which entries a link made: the video itself is recognised by its
+   * address, and a playlist (or a link that leads elsewhere) by what was not
+   * listed before. What somebody else claimed meanwhile stays theirs.
+   */
+  const claim = async (person: string, link: string, before: Set<string> | null) => {
+    // A reading begun before MeTube took the link would not have it.
+    await reading;
+    await sync(0);
+    const own = cache.downloads.filter((d) => isFrom(d, link));
+    for (const d of own) store.setOwners(d.key, before?.has(d.key) ? [...ownersOf(d.key, store.owners(), config.mainProfile), person] : [person]);
+    if (!before || (own.length && !/[?&]list=/.test(link))) return;
+    for (const d of cache.downloads) if (!before.has(d.key) && !Object.hasOwn(store.owners(), d.key)) store.setOwners(d.key, [person]);
   };
 
   const send = (res: ServerResponse, status: number, body: string | Buffer | null, headers: Record<string, string> = {}) => {
@@ -212,7 +232,7 @@ export async function createApp(deps: Deps): Promise<(req: IncomingMessage, res:
     send(res, 200, body, headers);
   };
 
-  const libraryFor = (req: IncomingMessage) => buildLibrary(cache.downloads, store.progressOf(profileOf(req)), store.channels(), thumbs, { favourites: store.favouritesOf(profileOf(req)), channelUrls: store.channelUrls() });
+  const libraryFor = (req: IncomingMessage) => buildLibrary(cache.downloads, store.progressOf(profileOf(req)), store.channels(), thumbs, { favourites: store.favouritesOf(profileOf(req)), channelUrls: store.channelUrls(), owners: store.owners(), person: personOf(req), main: config.mainProfile });
 
   // ---- the files, piped from MeTube with their ranges
 
@@ -347,6 +367,17 @@ export async function createApp(deps: Deps): Promise<(req: IncomingMessage, res:
       return send(res, 204, null);
     }
 
+    m = method === "POST" ? match(`/api/mine/${ID}`) : null;
+    if (m) {
+      const body = await readBody(req);
+      const person = personOf(req);
+      if (!person) throw new HttpError(400, "bad_request");
+      const d = await found(m[1] as string, ["done", "active", "pending", "error"]);
+      const others = ownersOf(d.key, store.owners(), config.mainProfile).filter((p) => p !== person);
+      store.setOwners(d.key, body.mine === true ? [...others, person] : others);
+      return send(res, 204, null);
+    }
+
     m = method === "POST" ? match(`/api/delete/${ID}`) : null;
     if (m) {
       await readBody(req);
@@ -365,8 +396,13 @@ export async function createApp(deps: Deps): Promise<(req: IncomingMessage, res:
       const body = await readBody(req);
       const target = acceptableMediaUrl(body.url);
       if (!target) throw new HttpError(400, "invalid_url");
+      // Trying a failed download again does not change whose it is.
+      const person = body.retry === true ? null : personOf(req);
+      if (person) await sync(0);
+      const before = cache.problem ? null : new Set(cache.downloads.map((d) => d.key));
       await metube.add(target, { audio: body.audio === true });
       stale();
+      if (person) await claim(person, target, before);
       return send(res, 204, null);
     }
 

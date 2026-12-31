@@ -26,7 +26,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - It mirrors MeTube TV (channels, resume, delete once watched) and adds what a browser has and a TV has not: search, a keyboard, pasting a link, the same position on every device.
 - Small on purpose: one process without dependencies, one data file, nothing in the background.
 - It stands behind MeTube's own gate and adds no account of its own.
-- MeTube stays the source of truth: nothing is kept but positions, favourites and what YouTube gave (channel names, views, likes).
+- MeTube stays the source of truth: nothing is kept but positions, favourites, whose each video is and what YouTube gave (channel names, views, likes).
 
 ## Decisions at a glance (details in the topic files)
 
@@ -34,6 +34,8 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 - No runtime dependency; Node runs the `.ts` sources; the pages are unbuilt ES modules → `architecture.md`.
 - A download is named by an opaque id and looked up again in MeTube's list at every request; no path or URL from a browser reaches MeTube → `architecture.md`.
 - Positions live on the server, per person when the gate names one (`PROFILE_HEADERS`), so a video resumes on another device → `architecture.md`.
+- A video belongs to whoever pasted its link, else to `MAIN_PROFILE`; a switch shows one's own or everyone's; it sorts and protects nothing → `architecture.md`, `frontend.md`.
+- No OIDC sign-in here: the header any gate writes is enough; reopen only if users ask → `architecture.md`.
 - The page polls (2 s while something downloads, 15 s otherwise) and the server answers 304 while nothing changed; no socket → `architecture.md`.
 - The browser's own `<video controls>`, with shortcuts and the Media Session on top; no custom player; what they lack (favourite, repeat, speed, picture in picture, ⋯) sits right under the video → `frontend.md`.
 - The look is "Cyanotype", chosen by the owner over the portfolio's "Papier": a picture is blue where it was watched, in colour where it is left to see; a rail that folds and one wall of pictures → `frontend.md`.
@@ -47,6 +49,7 @@ This file is the **always-loaded index**. The detail lives in `docs/memory/<topi
 
 ## Open items (dated; remove when done)
 
+- 2026-12-31 — **Whose a video is was tried on the demo and a stand-in MeTube only**: a link and a playlist pasted by two people on the real one remain to see, and `MAIN_PROFILE` to set in the home lab's stack.
 - 2026-12-22 — **Not wired to the register yet**: the repository exists, but `bin/registry-setup.sh metube-web` in `second-brain` (his token, his machine) has not been run, so `registry.yml` reports nothing.
 - 2026-12-24 — **The data volume's backup is to confirm on the machine**: it was missing from the home lab's list of volumes → `deployment.md`.
 - 2026-12-22 — **Read against the real MeTube, never written to it**: the whole history parses and every finished file answers, accented and special names, Matroska and a range into a 3 GB file included. Not tried: a delete with `DELETE_FILE_ON_TRASHCAN`, an add, and a person's own visit through the gate (sign-in, playback, the install on a phone).

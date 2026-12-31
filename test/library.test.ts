@@ -61,3 +61,38 @@ test("a position is cleaned: never negative, never past the end, never NaN", () 
   assert.equal(nextProgress(p(0, 1, true), 30, 100, 2).watched, false);
   assert.equal(nextProgress(p(0, 1, true), 0, 100, 2).watched, true);
 });
+
+test("a video is its owners', else the main account's, and nobody's when there is none", () => {
+  const owners = { [yt(1)]: ["alex@example.org"], [yt(2)]: ["camille@example.org", "alex@example.org"], [yt(3)]: [] };
+  const seen = (person: string | null, main: string) => buildLibrary(downloads, {}, names, undefined, { owners, person, main });
+  const mine = (lib: ReturnType<typeof buildLibrary>) => lib.items.filter((i) => i.mine).map((i) => i.title).sort();
+  const camille = seen("camille@example.org", "camille@example.org");
+  assert.deepEqual(mine(camille), ["Elsewhere", "Video 2", "Video 4", "Video 5", "Video 9"]);
+  assert.deepEqual(camille.person, { id: "camille@example.org", name: "camille", opens: "mine" });
+  assert.deepEqual(camille.items.find((i) => i.title === "Video 1")?.owners, ["alex"]);
+  assert.deepEqual(camille.items.find((i) => i.title === "Video 2")?.owners, [], "hers too");
+  assert.deepEqual(mine(seen("alex@example.org", "camille@example.org")), ["Video 1", "Video 2"]);
+  const without = seen("alex@example.org", "");
+  assert.equal(without.person?.opens, "everyone");
+  assert.deepEqual(without.items.find((i) => i.title === "Video 4")?.owners, []);
+  const nobody = seen(null, "");
+  assert.equal(nobody.person, null);
+  assert.ok(nobody.items.every((i) => i.mine === null && i.owners.length === 0));
+});
+
+test("one's own half cuts the lists and the channels, never what to resume nor the favourites", async () => {
+  // The page's own module, read as Node reads any other.
+  const path = "../public/halves.js";
+  const { half, scopeOf } = await import(path);
+  const lib = buildLibrary(downloads, { [yt(1)]: p(5, 1) }, names, undefined, { owners: { [yt(1)]: ["b"], [yt(9)]: ["b"], [yt(2)]: ["b"] }, person: "a", main: "a", favourites: { [yt(2)]: 1 } });
+  const own = half(lib, "mine") as typeof lib;
+  assert.deepEqual(own.items.map((i) => i.title).sort(), ["Elsewhere", "Video 3", "Video 4", "Video 5"]);
+  assert.deepEqual(own.channels.map((c) => [c.name, title(lib, c.ids)]), [["Alpha", ["Video 3"]], ["Beta", ["Video 5"]], ["videos.example.org", ["Elsewhere"]], ["", ["Video 4"]]]);
+  assert.equal(own.channels[0]?.latest, lib.items.find((i) => i.title === "Video 3")?.added);
+  assert.deepEqual([own.active, title(lib, own.unwatched)], [[], ["Video 3", "Video 4", "Elsewhere"]]);
+  assert.deepEqual([title(lib, own.resume), title(lib, own.favourites)], [["Video 1"], ["Video 2"]]);
+  assert.equal(half(lib, "everyone"), lib);
+  assert.equal(scopeOf({ library: lib, scope: null }), "mine");
+  assert.equal(scopeOf({ library: lib, scope: "everyone" }), "everyone");
+  assert.equal(scopeOf({ library: { ...lib, person: null }, scope: "mine" }), "everyone", "nobody is told apart");
+});

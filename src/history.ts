@@ -45,6 +45,13 @@ export function videoId(d: Download): string | null {
   return VIDEO_ID.test(tail) ? tail : null;
 }
 
+/** Whether a download is what this link leads to: MeTube may list it under the page's own address (youtu.be becomes youtube.com/watch). */
+export function isFrom(d: Download, url: string): boolean {
+  if (d.key === url) return true;
+  const id = videoId({ ...d, key: url, ytdlpId: "" });
+  return id !== null && id === videoId(d);
+}
+
 export function hostOf(url: string): string | null {
   try {
     const host = new URL(url).hostname.replace(/^www\./, "");

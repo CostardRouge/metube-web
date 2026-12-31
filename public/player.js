@@ -478,7 +478,7 @@ export function createPlayer(page) {
       h("span", { class: "spacer" }),
       speed,
       pip,
-      h("button", { class: "btn square", type: "button", "aria-label": t("actionsFor", item.title), "aria-haspopup": "menu", onclick: (event) => openMenu(event.currentTarget, () => itemMenu({ ...item, favourite: s.favourite, progress: { position: video.currentTime, duration: video.duration || 0, watched: s.watched, lastPlayed: 0 } }, actions)) }, icon("more")),
+      h("button", { class: "btn square", type: "button", "aria-label": t("actionsFor", item.title), "aria-haspopup": "menu", onclick: (event) => openMenu(event.currentTarget, () => itemMenu({ ...(page.item(item.id) ?? item), favourite: s.favourite, progress: { position: video.currentTime, duration: video.duration || 0, watched: s.watched, lastPlayed: 0 } }, actions)) }, icon("more")),
     ];
     const bar = h("div", { class: "player-bar", role: "group", "aria-label": t("playerControls") }, tools);
 

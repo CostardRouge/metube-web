@@ -1,6 +1,7 @@
 // The library: the wall of pictures, the lists beside it, and what a card can do.
 
 import { api } from "./api.js";
+import { half, scopeOf } from "./halves.js";
 import { ago, bytes, channelName, clock, closeMenu, confirmSheet, count, h, icon, menuItem, openMenu, problem, sheet, t, toast } from "./ui.js";
 
 const SORTS = ["recent", "name", "count"];
@@ -70,10 +71,15 @@ export function standing(item, { resume = false } = {}) {
 /** What a card's ⋯ offers. `actions` are the page's: they change the library and say so. */
 export function itemMenu(item, actions) {
   const items = [];
+  if (item.owners?.length) items.push(h("div", { class: "label" }, t("ownedBy", item.owners.join(", "))));
+  // Nobody is told apart, or a library kept from before this existed: nothing to offer.
+  const whose = () => typeof item.mine === "boolean" && items.push(item.mine ? menuItem("check", t("removeMine"), () => actions.mine(item, false)) : menuItem("plus", t("addMine"), () => actions.mine(item, true)));
+  if (item.state !== "done") whose();
   if (item.state === "done") {
     if (item.progress?.position > 0) items.push(menuItem("restart", t("playFromStart"), () => actions.open(item, { restart: true })));
     items.push(item.progress?.watched ? menuItem("eyeOff", t("markUnwatched"), () => actions.watched(item, false)) : menuItem("eye", t("markWatched"), () => actions.watched(item, true)));
     items.push(item.favourite ? menuItem("heartOn", t("removeFavourite"), () => actions.favourite(item, false)) : menuItem("heart", t("addFavourite"), () => actions.favourite(item, true)));
+    whose();
     items.push(h("a", { href: `/media/${item.id}?download=1`, role: "menuitem", download: "", onclick: closeMenu }, icon("download"), t("downloadFile")));
   }
   if (item.state === "error") items.push(menuItem("restart", t("tryAgain"), () => actions.retry(item)));
@@ -119,9 +125,19 @@ function cardOf(item, actions, lead, used) {
 /** The address of a list. */
 export const filterHref = (filter) => (filter.kind === "all" ? "/" : filter.kind === "channel" ? `/?c=${encodeURIComponent(filter.name)}` : `/?f=${filter.kind}`);
 
-/** The rail: the lists, then the channels in the chosen order, each with what is left to watch. Beside a video, the current one is the list it was opened from. */
+/** The switch above the lists: one's own videos, or everyone's. Built once, so it keeps the focus. */
+function paintSwitch(node, state, actions) {
+  node.hidden = !state.library.person;
+  if (!node.childElementCount) for (const [scope, label] of [["mine", t("mine")], ["everyone", t("everyone")]]) node.append(h("button", { type: "button", "data-scope": scope, onclick: () => actions.scope(scope) }, label));
+  for (const button of node.children) button.setAttribute("aria-pressed", String(button.dataset.scope === scopeOf(state)));
+}
+
+/** The rail: the switch, the lists, then the channels in the chosen order, each with what is left to watch. Beside a video, the current one is the list it was opened from. */
 export function renderRail(rail, state, actions, { watching = false } = {}) {
-  const { library, filter, sort } = state;
+  const { filter, sort } = state;
+  const library = half(state.library, scopeOf(state));
+  const [whose, lists] = rail.children;
+  paintSwitch(whose, state, actions);
   const link = (target, label, n, { title = null, spent = false } = {}) => {
     const current = target.kind === filter.kind && (target.kind !== "channel" || target.name === filter.name);
     return h("a", { href: filterHref(target), "data-link": true, "aria-current": current ? (watching ? "true" : "page") : null, class: spent ? "spent" : null, title }, h("span", {}, label), n ? h("i", {}, String(n)) : null);
@@ -135,16 +151,16 @@ export function renderRail(rail, state, actions, { watching = false } = {}) {
     library.favourites.length ? link({ kind: "favourites" }, t("favourites"), library.favourites.length) : null,
     library.active.length ? link({ kind: "active" }, t("downloading"), library.active.length) : null,
     link({ kind: "unwatched" }, t("unwatched"), library.unwatched.length),
-    h("h2", {}, t("channels"), h("button", { type: "button", title: t("sortChannels"), onclick: () => actions.sort(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length]) }, icon("sort", 14), t(`sort_${sort}`))),
+    library.channels.length === 0 ? null : h("h2", {}, t("channels"), h("button", { type: "button", title: t("sortChannels"), onclick: () => actions.sort(SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length]) }, icon("sort", 14), t(`sort_${sort}`))),
     ...sortChannels(library.channels, sort).map((c) => {
       const n = left(c);
       return link({ kind: "channel", name: c.name }, c.name || t("otherChannel"), n, { spent: n === 0, title: n ? t("toWatch", n) : null });
     }),
   ];
   const at = document.activeElement;
-  const focus = rail.contains(at) ? (at.getAttribute("href") ?? "sort") : null;
-  rail.replaceChildren(...entries.filter(Boolean));
-  if (focus) (focus === "sort" ? rail.querySelector("h2 button") : rail.querySelector(`a[href="${CSS.escape(focus)}"]`))?.focus({ preventScroll: true });
+  const focus = lists.contains(at) ? (at.getAttribute("href") ?? "sort") : null;
+  lists.replaceChildren(...entries.filter(Boolean));
+  if (focus) (focus === "sort" ? lists.querySelector("h2 button") : lists.querySelector(`a[href="${CSS.escape(focus)}"]`))?.focus({ preventScroll: true });
 }
 
 const matches = (item, words) => {
@@ -160,6 +176,7 @@ const forWall = (a, b) => rank(a) - rank(b) || (rank(a) === 0 ? (b.progress?.las
 export function renderMain(main, state, actions) {
   const { library, filter, query, away } = state;
   const byId = new Map(library.items.map((i) => [i.id, i]));
+  const shelf = half(library, scopeOf(state));
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const nodes = [];
   const used = new Map();
@@ -173,15 +190,18 @@ export function renderMain(main, state, actions) {
 
   if (library.items.length === 0) {
     nodes.push(h("div", { class: "blank" }, h("h1", {}, t("emptyTitle")), h("p", {}, t("emptyBody")), h("button", { class: "btn primary big", type: "button", onclick: () => actions.add() }, icon("plus"), t("addVideo"))));
+  } else if (!words.length && filter.kind === "all" && shelf.items.length === 0) {
+    nodes.push(h("div", { class: "blank" }, h("h1", {}, t("emptyMineTitle")), h("p", {}, t("emptyMineBody")), h("div", { class: "choices" }, h("button", { class: "btn primary big", type: "button", onclick: () => actions.add() }, icon("plus"), t("addVideo")), h("button", { class: "btn big", type: "button", onclick: () => actions.scope("everyone") }, t("seeEveryone")))));
   } else {
     const names = { all: t("all"), resume: t("resumeList"), favourites: t("favourites"), active: t("downloading"), unwatched: t("unwatched") };
+    // A search looks through everyone's videos, whichever half is on screen.
     const shown = words.length
       ? library.items.filter((i) => matches(i, words))
       : filter.kind === "all"
-        ? library.items
+        ? shelf.items
         : filter.kind === "channel"
-          ? library.items.filter((i) => i.channel === filter.name)
-          : library[filter.kind].map((id) => byId.get(id)).filter(Boolean);
+          ? shelf.items.filter((i) => i.channel === filter.name)
+          : shelf[filter.kind].map((id) => byId.get(id)).filter(Boolean);
     const title = words.length ? t("resultsFor", query.trim()) : filter.kind === "channel" ? filter.name || t("otherChannel") : names[filter.kind];
     // The rail says which list this is; a search says it here.
     nodes.push(h("div", { class: words.length ? "page-head" : "page-head sr" }, h("h1", {}, title), h("small", {}, count("videos", shown.length))));
@@ -319,9 +339,19 @@ export function itemActions({ open, after }) {
         return false;
       }
     },
+    async mine(item, mine, { quiet = false } = {}) {
+      try {
+        await api.mine(item.id, mine);
+        await after();
+        const undo = { label: t("undo"), run: () => this.mine(item, !mine, { quiet: true }) };
+        if (!quiet) toast(mine ? t("mineToast") : t("notMineToast"), { action: undo });
+      } catch (error) {
+        toast(problem(error), { bad: true });
+      }
+    },
     async retry(item) {
       try {
-        await api.add(item.source, item.audio);
+        await api.add(item.source, item.audio, true);
         toast(t("addedToast"));
         await after();
       } catch (error) {

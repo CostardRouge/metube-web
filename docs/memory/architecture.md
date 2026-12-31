@@ -30,6 +30,14 @@ Read before touching the server (`src/`), MeTube's API, the ids, the positions o
 
 `favourites[profile][key]` in the same file holds the moment each was chosen, so the list opens on the last one. `POST /api/favourite/<id>` sets or clears it; deleting through the page forgets it for everyone. **Not pruned**: a favourite whose download left MeTube costs a line and comes back with the video if it is downloaded again, and a MeTube that answers an empty list for a moment must not empty them.
 
+## Whose a video is: a list of people per video, and one person by default (2026-12-31)
+
+**Decision**: `owners[key]` in `state.json` lists the people who have a video among theirs; a key that is absent belongs to `MAIN_PROFILE`, and to nobody when that is empty (an empty list is a real answer: everybody took it out). **Why**: MeTube never says who asked for a download, and neither the extension nor the TV app names anybody, so only the links pasted here can be attributed; the owner accepted that MeTube itself stays undivided. A list, not one owner, because two people may both want the same video. **How it works**: `claim()` (`src/app.ts`) reads the history before and after `/add`, recognises the video by its address or its YouTube id (`isFrom`), and for a playlist takes what is new and unclaimed. Known limit: two playlists pasted by two people at the same second, or something the extension sends during a playlist's `/add`, may land on the wrong person; the video's menu repairs it. A retry (`retry: true`) changes nothing. Not pruned, for the reason favourites are not. **It is a sorting, not a protection**: anyone still sees and deletes everything, accepted by the owner for now.
+
+## No sign-in of its own, no OIDC here (2026-12-31)
+
+**Decision**: who is there comes from a header the gate writes, never from a login screen or an OIDC client in this repository. **Why**: the owner asked whether an optional OIDC sign-in was worth having for the people who self-host this; sessions, secrets, callbacks and providers would weigh on a server that has no dependency, for what oauth2-proxy, Authelia, Cloudflare Access or a proxy's basic auth already do. The README gives the header of each. **How to apply**: reopen it only if people who use it ask.
+
 ## Channel names come from YouTube's oEmbed (2026-12-22)
 
 `/history` carries no channel. `src/channels.ts` asks `youtube.com/oembed` per video ID, four at a time, in the background: a name is stored; a 4xx (private, removed, embedding off) is stored as `""` and not asked again; a network error is asked again after five minutes. The first answer of a new library therefore files everything under "Other", and the next poll sorts it. `CHANNEL_LOOKUP=off` contacts nothing but MeTube. Another site's "channel" is its host name. The same answer gives the channel's page (`channelUrls`), kept only when it starts with `https://www.youtube.com/`, since it becomes a link; a name stored by 0.1.0 without its page is asked for once more, and a video gone private since keeps its name.
@@ -44,4 +52,4 @@ Read before touching the server (`src/`), MeTube's API, the ids, the positions o
 
 ## The demo is a MeTube inside the process (2026-12-22)
 
-`METUBE_URL=demo` swaps `fetch` for `createDemo().fetch` (`src/demo.ts`): the same paths (`/version`, `/history`, `/add`, `/delete`, the files with HTTP ranges), a made-up library, one generated clip, subtitles for two videos, a download in flight. Everything above the client runs unchanged, which is why the tests use it too. It keeps no file and resets at each start.
+`METUBE_URL=demo` swaps `fetch` for `createDemo().fetch` (`src/demo.ts`): the same paths (`/version`, `/history`, `/add`, `/delete`, the files with HTTP ranges), a made-up library, one generated clip, subtitles for two videos, a download in flight. Everything above the client runs unchanged, which is why the tests use it too. It keeps no file and resets at each start. It is visited by an invented person (`visitor`, `camille@example.org`) and a few of its videos are another's, so the switch shows without a gate.

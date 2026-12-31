@@ -4,7 +4,8 @@
 // player is the page's, not a view's: a video goes on in a corner of the library.
 
 import { api } from "./api.js";
-import { addSheet, focusCard, itemActions, renderMain, renderRail, shortcutsSheet, walkCards } from "./library.js";
+import { half, scopeOf } from "./halves.js";
+import { addSheet, filterHref, focusCard, itemActions, renderMain, renderRail, shortcutsSheet, walkCards } from "./library.js";
 import { installer, recall, remember } from "./offline.js";
 import { createPlayer } from "./player.js";
 import { boot, closeMenu, h, icon, mark, openMenu, paintBar, problem, sheet, t, toast } from "./ui.js";
@@ -12,7 +13,8 @@ import { boot, closeMenu, h, icon, mark, openMenu, paintBar, problem, sheet, t, 
 const REPOSITORY = "https://github.com/CostardRouge/metube-web";
 
 const app = document.getElementById("app");
-const state = { library: null, etag: null, away: null, filter: { kind: "all" }, query: "", sort: ["recent", "name", "count"].includes(localStorage.getItem("sort")) ? localStorage.getItem("sort") : "recent" };
+// `scope` is the half on screen (halves.js), kept for this tab alone: opened anew, the page is back on one's own videos.
+const state = { library: null, etag: null, away: null, filter: { kind: "all" }, query: "", sort: ["recent", "name", "count"].includes(localStorage.getItem("sort")) ? localStorage.getItem("sort") : "recent", scope: sessionStorage.getItem("scope") };
 let view = null; // { kind: "library", path } | { kind: "stage", id }
 let last = { path: "/", y: 0 }; // where the library was when a video was opened
 let timer = null;
@@ -68,6 +70,22 @@ actions.sort = (sort) => {
   draw();
 };
 
+/** One's own videos, or everyone's. */
+actions.scope = (scope) => {
+  state.scope = scope;
+  sessionStorage.setItem("scope", scope);
+  // A channel none of this half's videos come from gives way to the whole half.
+  const lost = state.filter.kind === "channel" && !half(state.library, scope).channels.some((c) => c.name === state.filter.name);
+  if (view.kind === "library") return go(lost ? "/" : filterHref(state.filter), { replace: true });
+  // Beside a video, only the lists change, and where the way back leads.
+  if (lost) {
+    state.filter = { kind: "all" };
+    last = { path: "/", y: 0 };
+    paintShell();
+  }
+  draw();
+};
+
 function settingsMenu(anchor) {
   const theme = document.documentElement.dataset.theme ?? "system";
   const pick = (name, value, label, current) =>
@@ -84,7 +102,10 @@ function settingsMenu(anchor) {
       closeMenu();
     } }, label);
   const install = installer(installSheet);
+  const person = state.library?.person;
   openMenu(anchor, () => [
+    person ? h("div", { class: "who" }, h("small", {}, t("account")), h("b", {}, person.name), person.id === person.name ? null : h("small", {}, person.id)) : null,
+    person ? h("hr") : null,
     h("div", { class: "label" }, t("theme")),
     h("div", { class: "seg" }, pick("theme", "system", t("themeSystem"), theme), pick("theme", "light", t("themeLight"), theme), pick("theme", "dark", t("themeDark"), theme)),
     h("div", { class: "label" }, t("language")),
@@ -107,7 +128,8 @@ function installSheet() {
 // ---- the shell: the header and the rail stay, the page beside them changes
 
 const search = h("input", { type: "search", placeholder: t("search"), "aria-label": t("search"), autocomplete: "off", spellcheck: "false", enterkeyhint: "search" });
-const rail = h("nav", { class: "rail", id: "rail", "aria-label": t("library") });
+const rail = h("nav", { class: "rail", id: "rail", "aria-label": t("library") }, h("div", { class: "whose", role: "group", "aria-label": t("whose"), hidden: true }), h("div", { class: "lists" }));
+const settings = h("button", { class: "btn square", type: "button", "aria-label": t("settings"), "aria-haspopup": "menu", onclick: () => settingsMenu(settings) }, icon("more"));
 const main = h("main", { id: "main", tabindex: "-1" });
 const layout = h("div", { class: "layout" }, rail, main);
 const fold = h("button", { class: "btn quiet square fold", type: "button", "aria-controls": "rail", onclick: () => foldRail() });
@@ -124,7 +146,7 @@ app.replaceChildren(
       "div",
       { class: "top-end" },
       h("button", { class: "btn primary", type: "button", "aria-label": t("addVideo"), onclick: () => actions.add() }, icon("plus"), h("span", { class: "wide" }, t("add"))),
-      h("button", { class: "btn square", type: "button", "aria-label": t("settings"), "aria-haspopup": "menu", onclick: (event) => settingsMenu(event.currentTarget) }, icon("more")),
+      settings,
     ),
   ),
   layout,
@@ -180,8 +202,20 @@ function mountLibrary() {
   main.replaceChildren(...(state.library ? [] : [h("div", { class: "wall" }, Array.from({ length: 9 }, (_, n) => h("div", { class: n ? "card" : "card lead" }, h("div", { class: "thumb skeleton" }))))]));
 }
 
+/** Who is signed in: their initial on the button that opens the settings. */
+function paintPerson() {
+  const { person } = state.library;
+  settings.classList.toggle("me", !!person);
+  settings.setAttribute("aria-label", person ? `${person.name}, ${t("settings")}` : t("settings"));
+  settings.replaceChildren(person ? person.name.slice(0, 1).toUpperCase() : icon("more"));
+}
+
 function draw() {
   if (!view || !state.library) return;
+  paintPerson();
+  // The address names a channel none of one's own videos come from: it is everyone's.
+  const named = (library) => library.channels.some((c) => c.name === state.filter.name);
+  if (state.filter.kind === "channel" && !state.query && !named(half(state.library, scopeOf(state))) && named(state.library)) state.scope = "everyone";
   renderRail(rail, state, actions, { watching: view.kind === "stage" });
   if (view.kind === "library") renderMain(main, state, actions);
 }
